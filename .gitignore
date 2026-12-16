@@ -1,0 +1,18 @@
+# Firmware stays local: your stock dump (vendor firmware) and every build.
+firmware/
+*.bin
+*.elf
+*.hex
+*.dis
+
+# Upstream vial-qmk checkout made by ./setup.sh (fetched, not ours)
+vial-qmk/
+
+__pycache__/
+.venv/
+.DS_Store
+
+.ruff_cache/
+
+# Local vial-qmk fork checkout (branch lofree-flow2), its own git repository
+vial-qmk-fork/

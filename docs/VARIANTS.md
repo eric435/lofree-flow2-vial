@@ -1,0 +1,109 @@
+# Variants
+
+One source, four boards. The shared code is at the top of `vial/keyboards/lofree/flow2/`; each variant's folder holds only its matrix, layout and keymaps, and for the Windows boards a small `config.h`.
+
+| Variant | Board | Stock USB ID | Matrix | Status |
+|---|---|---|---|---|
+| `mac_100` | 100 keys, Mac layout (OE926) | `388d:0027` | 6 × 18 | **Tested on one keyboard** (the build below, 2026-12-16; what was checked: the README's status table) |
+| `win_100` | 100 keys, Windows layout | `388d:0003` | 6 × 18 | Built. Never on a keyboard |
+| `win_84` | 84 keys, Windows layout | `388d:0002` | 6 × 15 | Built. Never on a keyboard |
+| `win_68` | 68 keys, Windows layout | `388d:0001` | 5 × 15 | Built. Never on a keyboard |
+
+"Windows layout" is the board with three keys left of the space bar, Fn right of it, and (100 and 84 keys) a Print Screen key between F12 and Delete. Its stock firmware has both a Mac and a Windows base layer.
+
+## Builds
+
+What `./build.sh <variant>` gives from the current source with Arm GNU Toolchain 15.3.Rel2 (`TOUCH_MODE=3`, keymap `vial`). The `mac_100` image is the one tested on a keyboard. **The three `win_*` images have not been on any keyboard**; their hashes are here so that two people can tell whether they built the same thing.
+
+| Variant | Size | Left below 64 KiB | SHA-256 |
+|---|---|---|---|
+| `mac_100` | 63,744 | 1,792 | `ea482343e1dabedf9b74dfcb27eeef9071de9ff20a7cecffc3512609e0deaa5b` |
+| `win_100` | 64,000 | 1,536 | `05334a7ffd0307c5cfa1e5c9c136c74e7279d5a9f2fc02f4a007e0124d4a500f` |
+| `win_84` | 63,488 | 2,048 | `28cdac5af76f4fe8be3ea504659215bad340c29d85c88b3b9f6455bd286863cc` |
+| `win_68` | 63,488 | 2,048 | `4d753ca2d8ad80f0a2ca724c3025dcc19eed843ebb7793c0f9a53f8014c3459a` |
+
+Update the row whenever a variant's source changes, and add a hash to `KNOWN_IMAGES` in `flow2.py` only after that image was confirmed on a keyboard.
+
+### Compared with the builds before
+
+The current builds are tied back to earlier ones in three steps, each checked by itself. The start of the chain, `32cd9788…`, is the image the tested keyboard was running until 2026-12-16 (found by dumping it before the flash); the end of it, the current `mac_100` build, was flashed and tested that day.
+
+1. **The split into variants** (next section): the build before it, `32cd9788…`, against the first builds from the split source.
+2. **Source fixes without a change for the Mac board** (comments, licence lines, the Bluetooth name and USB ID sent to the radio taken from each variant, the `default` keymap made to build). Each variant was built with its previous `BUILD_ID` forced and compared byte for byte with its previous image: `mac_100` **identical**; `win_100` one byte (the product ID sent to a 2.4 GHz dongle, `27` → `03`); `win_84` and `win_68` differ in `radio_select` (8 bytes longer: the 15-character name) and the name itself, every function on the DFU-critical list identical or address-only.
+3. **The time limit on the cable wait.** Against step 2's builds, on all four: one DIFFERS, `bootloader_jump` (the loop counts down from 400,000,000 as well as up to 100,000, and leaves for `dfu_now` on either); 7 identical, 16 address-only.
+
+So against `32cd9788…` the current `mac_100` build has exactly one DIFFERS, `bootloader_jump`, and the Windows boards have that one on top of those in the table below.
+
+### Compared with the build before the split
+
+The figures in this section are those of the first builds from the split source (`mac_100` `b387a2dd…`), not of the current ones. `tools/compare_images.py`, old = the single-folder source's build (`32cd9788…cad2`, newer than the `93df542d…` image of the 2026-12-15 tests; it ran on the tested keyboard until 2026-12-16), DFU-critical list (24 functions):
+
+| Variant | Result |
+|---|---|
+| `mac_100` | 6 bytes differ in the whole image, all of them the `BUILD_ID`. Every function identical. With the old ID forced, the image is byte for byte `32cd9788…` |
+| `win_100` | No DIFFERS: 7 identical, 17 address-only |
+| `win_84` | 3 DIFFERS, all from the matrix size. `matrix_scan_kb` and `housekeeping_task_kb` read 16-bit rows instead of 32-bit ones (15 columns fit in 16 bits), so the DFU hatch reads row 4 at byte offset 8 instead of 16. `deep_sleep` loops over 15 columns instead of 18 |
+| `win_68` | The same 3, plus 5 rows instead of 6: the hatch reads Left Shift in row 3 (offset 6), and `deep_sleep` arms 5 row lines |
+
+In all four `deep_sleep` has one caller (`housekeeping_task_kb`), and the only `wfi` besides ChibiOS's idle thread is in `sleep_stop`.
+
+`tools/emulate_vial.py` passes on `mac_100`. It can't run the others: it reads the expected pins and keys from the Mac board's stock at fixed addresses.
+
+## What differs between the variants
+
+Everything else is the same code.
+
+| | `mac_100` | `win_*` |
+|---|---|---|
+| Matrix pins, layout, USB product ID | its own | its own, read from Lofree's v14 image |
+| Vial UID | its own (random) | its own (random, made by `tools/gen_variant.py`) |
+| Bluetooth name and 2.4 GHz USB ID told to the radio | `Flow2-100@Lofree`, `388d:0027` | as their stock: `Flow2-100@Lofree`, `Flow2-84@Lofree` or `Flow2-68@Lofree` (`FLOW2_BT_NAME`), and the board's own product ID |
+| Layers 2 and 3 | empty | Windows base and Fn layers (`FLOW2_WIN_LAYER 2`) |
+| F4 in the `FN_SWAP` table (`settings.c`) | Cmd + Space | "WWW search", as their stock (`FLOW2_F4`) |
+| Radio command `A7 81` | never sent | sent while the Windows base layer is in use (`radio_os()`) |
+
+Three things are derived from the matrix size instead of being set per variant, and `tools/gen_variant.py` refuses a board where they don't hold:
+
+- **The DFU hatch** reads Esc at (0,0) and Left Shift at column 0 of the row above the bottom one.
+- **The touch bar's tap** is the bottom row's column 7, which has no switch on any of the four.
+- **Bootmagic** (Esc held while plugging in) reads (0,0).
+
+## The Windows-layout keymap
+
+Read from Lofree's v14 images by `tools/gen_variant.py`; basic keycodes are copied as they are.
+
+- **Mac / Windows.** Layers 0 and 1 are the Mac base and Fn layers, 2 and 3 the Windows ones. **Fn + N** switches to Windows, **Fn + M** to Mac. Stock does it with `TO(2)` / `TO(0)` and saves the choice with its own code; here the keys are QMK's `PDF(2)` / `PDF(0)`, which set the default layer and save it. Erasing the settings (Fn + Left Shift + Backspace) goes back to Mac, layer 0.
+- **Told to the radio.** Stock sends the radio `A7 80` at every start and on switching to Mac, and `A7 81` on switching to Windows (v14 100-key image, `0x080046C0` and `0x080050DE`; the Mac board's stock has the same code). This build does the same. What the radio module does with it is **not decoded**.
+- **Guesses**, because stock's handler for these keycodes wasn't traced: on the Windows Fn layer F3 is Win + Tab (Mac layer: Mission Control) and Fn + Delete is Win + L (Mac layer: Ctrl + Cmd + Q). Stock uses one keycode for both layers.
+- **Not translated** (the key does nothing, `XXXXXXX`): stock keycode `0x7E10` on **Fn + Insert** of the 84-key board, and `0x7E14` on **Fn + Tab** of the 68-key board. The second toggles a saved setting bit in stock; it probably switches the number row to F1–F12, which the 68-key board otherwise lacks. Until it is traced, put F keys where you want them in Vial.
+- **Vial may show `PDF(2)` and `PDF(0)` as numbers** (`0x52E2`, `0x52E0`) if your Vial version doesn't know them. They work the same.
+- **The key sizes in Vial's picture are the usual ones for these layouts, not measured.** The space bar and the keys beside it may be drawn slightly wrong. The matrix positions, which decide what a key does, come from the image.
+
+## How much the stock firmwares share
+
+Compared by aligning the disassembly of the Mac board's stock (`3075b0fa…`) with Lofree's v14 100-key image, branch targets masked: 77 % of the instructions are identical, and 96 % when runs that differ only in shifted addresses are counted. The column and row pins, the backlight pins, the USB configuration descriptor, both sleep regulator blobs and the radio chip check are the same bytes. The real edits are about 30 places, among them: the keymap, the USB IDs, and `matrix_task`, where v14 no longer has the block that doubled a first letter. The 84- and 68-key images use the first 15 of the same column pins; the 68-key one leaves out row pin A0.
+
+This is why the same hardware is assumed. It is a comparison of firmware, not a look at the boards.
+
+## Being the first on a variant
+
+Nobody has run a `win_*` image. What you risk: if the matrix or the cable line (C15) on your board is not what Lofree's image says, the keyboard can end up running a firmware with **no way back into DFU mode** ([FLASHING.md](FLASHING.md#what-the-board-check-covers)), and then only a debug probe helps. The board check, and the fact that the pins come from Lofree's own firmware for that board, make this unlikely; nobody has shown it can't happen. If you go on, follow [FLASHING.md](FLASHING.md) to the letter, and check in this order after the flash, cable in and slider on wired:
+
+1. Every key types, on the Mac layer and after Fn + N on the Windows layer.
+2. Fn + Left Shift + Esc enters DFU mode. Then Esc + Left Shift held 2 s does too.
+3. Vial sees the board; the picture matches your keys.
+4. Only then: wireless, lights, touch bar, sleep ([FLASHING.md](FLASHING.md#after-flashing)).
+
+If a key is dead or wrong, go back to stock (`flow2.py restore`) and report which key: the matrix position in the variant's `keyboard.json` is wrong.
+
+## Adding a board
+
+You need a stock image of it: the owner's own dump (`flow2.py backup`) or an update file from Lofree (the `.hex` files of Lofree's own firmware updater; ask Lofree's support for the one for your board).
+
+1. `python3 tools/gen_variant.py --tables <image>` prints its USB ID, matrix pins and keymap. If it finds none, the firmware isn't the QMK build the others are: stop, this needs a look at the disassembly ([STOCK-NOTES.md](STOCK-NOTES.md)).
+2. If the pins and the layout are those of an existing variant and only the firmware version differs, no new variant is needed: `flow2.py` already recognises the board.
+3. Otherwise add its layout to `SPECS` in `tools/gen_variant.py` (which matrix position sits where, and how wide) and run `python3 tools/gen_variant.py <variant> <image>`. Translate any keycode it reports as unknown.
+4. Add the variant to `BOARDS` in `flow2.py` (product ID, column pins, row pins), build it, and run the static comparison against a tested variant's `.elf` ([SAFETY.md](SAFETY.md)).
+5. Add it to the tables above as built, not tested, until its owner has confirmed it.
+
+Lofree's firmware files themselves stay out of the repository (`firmware/` is git-ignored): they are Lofree's.

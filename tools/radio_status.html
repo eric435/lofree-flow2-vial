@@ -1,0 +1,180 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Flow 2 radio status</title>
+<style>
+  body { font: 16px/1.5 system-ui; max-width: 34rem; margin: 3rem auto; padding: 0 1rem; color-scheme: light dark }
+  td { padding: .2rem 1.5rem .2rem 0 } td + td { font-variant-numeric: tabular-nums }
+  button { font: inherit; padding: .4rem 1rem }
+</style>
+<h1>Flow 2 radio status</h1>
+<p>Needs this project's Vial firmware, Chrome, and the USB cable plugged in. The slider must be on wired: with it on wireless the keyboard is not on USB. Close Vial first. Nothing leaves this page.</p>
+<button id="go">Connect</button> <span id="msg" role="status"></span>
+<table id="t"></table>
+<h2>Black box</h2>
+<p>Kept in RAM across restarts, lost when the power is cut (slider on off without the cable). Plug the cable in and read it <em>before</em> switching off. <strong>Last run</strong> is the run before the last restart; <strong>this run</strong> is the one now.</p>
+<table id="bb"></table>
+<h3>Power registers around the last sleep</h3>
+<p>From the last sleep that reached step 7, and from the start of this run. Shows the real reset flags after a wake, and whether the restart keeps the PWR settings.</p>
+<table id="pw"></table>
+<h3>Last sleep</h3>
+<p>Kept until the power is cut. The low-battery test switch is set with <code>02 F4 nn</code> (see docs/SLEEP.md).</p>
+<table id="sl"></table>
+<p><strong>Sleep test</strong> (cable in): pretend the battery is at 2 % once the cable is out, to try low-battery sleep. Keys can't wake it then; the cable can, and turns the test off. Order: click here with the slider on wired, slide to wireless with the cable still in, then unplug.
+<button id="t2">Pretend 2 % after unplug</button> <button id="toff">Test off</button> <span id="tmsg" role="status"></span></p>
+<h2>Touch bar</h2>
+<p>Counts since the last restart. <strong>Mode</strong> 1 only listens; 2 also answers the bar; 3 also sends slides and taps to the keymap. Steps and taps are counted in every mode, also when nothing is sent.</p>
+<table id="tb"></table>
+<script>
+const $ = id => document.getElementById(id);
+const pick = (names, v) => names[v] ?? `unknown (${v})`;
+const u16 = (d, i) => d[i] | d[i + 1] << 8;
+const u32 = (d, i) => (d[i] | d[i + 1] << 8 | d[i + 2] << 16 | d[i + 3] << 24) >>> 0;
+const hex = v => '0x' + v.toString(16).toUpperCase().padStart(8, '0');
+const flags = v => ['low-power', 'window watchdog', 'watchdog', 'software', 'power on', 'reset pin'].filter((_, i) => v >> i & 1).join(', ') || `none (${v})`;
+// EXTI line -> what it is. Each line number belongs to one pin; only the NVIC interrupts are shared
+// (EXTI9_5: B9; EXTI15_10: C11, C13, C14, C15).
+const LINE = { 0: 'key row A0', 1: 'key row A1', 2: 'key row A2', 3: 'key row A3', 4: 'key row A4', 13: 'key row C13', 11: 'radio (C11)', 9: 'slider (B9)', 14: 'slider (C14)', 15: 'cable (C15)' };
+// Pending bits also latch on lines that the sleep did not arm (measured), so only the lines armed for
+// the last sleep's reason count (sleep.h: WAKE_LINES, WAKE_LINES_LOW_BATTERY). The reason comes from
+// 02 F3 03; until it has arrived, or if it is unknown, all wake lines count.
+const ARMED = { 1: 0xEA1F, 2: 0xCA00, 3: 0xEA1F };
+let lastReason = null;
+const lines = v => {
+  if (v >>> 31) return 'did not sleep: a key, the cable or the slider came just before';
+  const armed = ARMED[lastReason] ?? 0xEA1F;
+  const all = [...Array(19).keys()].filter(i => v >> i & 1);
+  const set = all.filter(i => armed >> i & 1), other = all.filter(i => !(armed >> i & 1));
+  const extra = other.length ? `; also latched, not armed so ignored: line ${other.join(', ')}` : '';
+  if (!set.length) return `no armed line pending (spurious) (${hex(v)})${extra}`;
+  const note = set.length > 1 ? ` — ${set.length} armed lines pending together; which came first isn't known` : '';
+  return `${set.map(i => LINE[i]).join(', ')} (${hex(v)})${note}${extra}`;
+};
+const REASON = ['has not slept since power-on', 'idle (no key for the sleep time, 60 s by default)', 'low battery', 'pairing timeout'];
+const irqs = (lo, hi) => [...Array(64).keys()].filter(i => (i < 32 ? lo : hi) >>> (i % 32) & 1).join(', ') || 'none';
+const WHY = ['did not restart itself (or no record: power was cut)', 'hang: main loop stopped for 10 s', 'crash (CPU fault)', 'crystal or PLL did not start after a sleep', 'cycle counter did not start after a sleep', 'woke from sleep (every wake restarts)'];
+const AT = ['awake, never tried to sleep', 'getting ready (arming)', 'wake lines armed', 'gave up: something was active', 'interrupts off, slow clock', 'asleep (at the sleep instruction)', 'woken'];
+const boxes = [];
+let timer, hid;
+const send = bytes => { if (!hid) { $('tmsg').textContent = 'Connect first.'; return; } const b = new Uint8Array(32); b.set(bytes); hid.sendReport(0, b).catch(e => { $('tmsg').textContent = e.message; }); };
+$('t2').onclick = () => send([2, 0xF4, 2]);
+$('toff').onclick = () => send([2, 0xF4, 0xFF]);
+
+// 02 F3 xx reply: blackbox_t from byte 2 (vial/keyboards/lofree/flow2/blackbox.h), xx again in byte 31
+function box(d) {
+  const why = d[2], b = {
+    'Why it ended': pick(WHY, why),
+    'Furthest sleep step': pick(AT, d[3]),
+    'Reset flags at its start': flags(d[4]),
+    'Restarts after a problem (since power-on)': d[5],
+    'Times slept (since power-on)': u16(d, 6),
+    'Spurious wakes (since power-on)': u16(d, 8),
+    'Last woken by': u16(d, 6) || u32(d, 10) ? lines(u32(d, 10)) : 'has not slept',
+  };
+  if (why === 1 || why === 2) Object.assign(b, { 'Main loop was at (pc, lr)': `${hex(u32(d, 14))}, ${hex(u32(d, 18))}` });
+  if (why === 1) b['Interrupts active'] = irqs(u32(d, 22), u32(d, 26));
+  if (why === 2) b['Fault (CFSR, BFAR)'] = `${hex(u32(d, 22))}, ${hex(u32(d, 26))}`;
+  if (why === 5) b['Interrupts pending at the wake'] = irqs(u32(d, 22), u32(d, 26));
+  return b;
+}
+
+// 02 F3 02 reply: blackbox_pwr_t from byte 2
+function power(d) {
+  const h16 = v => '0x' + v.toString(16).toUpperCase().padStart(4, '0');
+  return [
+    ['Reset flags at the start of this run (raw)', `${hex(u32(d, 2))}: ${flags(u32(d, 2) & 0xFF)}`],
+    ['PWR CR0: before sleep / set for sleep / restored / at this start', [6, 10, 14, 18].map(i => hex(u32(d, i))).join(' / ')],
+    ['PWR CFGR: before sleep / set for sleep / restored / at this start', [22, 24, 26, 28].map(i => h16(u16(d, i))).join(' / ')],
+  ];
+}
+
+function showBoxes() {
+  const keys = [...new Set(boxes.flatMap(b => b ? Object.keys(b) : []))];
+  const tr = cells => { const r = document.createElement('tr'); for (const x of cells) { const td = document.createElement('td'); td.textContent = x; r.append(td); } return r; };
+  $('bb').replaceChildren(tr(['', 'Last run', 'This run']), ...keys.map(k => tr([k, boxes[0]?.[k] ?? '', boxes[1]?.[k] ?? ''])));
+}
+
+// 02 F5 reply: touch_status() from byte 2 (vial/keyboards/lofree/flow2/touch.c)
+function touch(d) {
+  const t = v => v === 0x66 ? "'f' (position)" : v === 0x61 ? "'a' (answer)" : v === 0x80 ? '0x80 (from the chip)' : 'none yet';
+  return [
+    ['Mode', pick(['', '1: listen only', '2: listen and answer', '3: in use'], d[2])],
+    ['Touch bar', d[3] ? 'on' : 'off (touch bar key)'],
+    ['Last frame', d[4] || d[5] ? `${t(d[4])}, data ${d[5]}` : 'none yet'],
+    ['Positions received', u16(d, 6)], ['Messages 0x80 received', u16(d, 8)], ['Answers from the bar', u16(d, 10)],
+    ['Bytes thrown away (bad frames)', u16(d, 12)], ['Positions outside 1-50', u16(d, 14)], ['Line errors (framing, overrun, break)', u16(d, 28)],
+    ['Steps up / down', `${u16(d, 16)} / ${u16(d, 18)}`], ['Taps', u16(d, 20)], ['Events dropped (queue full)', d[31]],
+    ['Answers sent', u16(d, 22)], ['Commands sent (with resends)', u16(d, 24)],
+    ['Last command', `80 ${d[27].toString(16).toUpperCase().padStart(2, '0')} 65: ${pick(['none sent', 'waiting for the answer', 'answered', 'no answer, gave up'], d[26])}`],
+    ['Power', pick(['awake', 'going to sleep', 'asleep (pins parked)'], d[30])],
+  ];
+}
+
+function show(d) {
+  const rows = {
+    'Slider': pick(['between', 'wired', 'wireless', 'off'], d[2]),
+    'Device': pick(['none', 'Bluetooth 1', 'Bluetooth 2', 'Bluetooth 3', 'Bluetooth 4', 'Bluetooth 5', '2.4 GHz'], d[3]),
+    'Connection': d[3] === 0 ? 'not used' : pick(['waiting for a key press', 'pairing', 'connected', 'connecting', 'rejected', 'not paired'], d[4]),
+    'Battery': d[5] === 255 ? 'not known yet (needs wireless mode)' : `${d[5]} %`,
+    'Charging': ({ 0x64: 'charging', 0x65: 'no cable', 0x66: 'full' })[d[6]] ?? 'not known yet',
+    'Radio version': d[7] || 'no answer from the radio',
+    'Lock lights': [d[8] & 1 && 'Num', d[8] & 2 && 'Caps', d[8] & 4 && 'Scroll'].filter(Boolean).join(', ') || 'none',
+    'Packets waiting': d[9], 'Sent (with resends)': u16(d, 10), 'Resent': u16(d, 12), 'Given up on': u16(d, 14),
+    'Running for': `${((d[16] | d[17] << 8 | d[18] << 16 | d[19] << 24) >>> 0) / 1000 | 0} s`,
+    'Last restart': ['low-power', 'window watchdog', 'watchdog', 'software', 'power on', 'reset pin'].filter((_, i) => d[20] >> i & 1).join(', ') || `unknown (${d[20]})`,
+    'Times slept': u16(d, 21),
+    'Last woken by': !u16(d, 21) ? 'has not slept' : lines(u16(d, 23)),
+  };
+  $('t').replaceChildren(...Object.entries(rows).map(([k, v]) => {
+    const tr = document.createElement('tr');
+    for (const x of [k, v]) { const td = document.createElement('td'); td.textContent = x; tr.append(td); }
+    return tr;
+  }));
+}
+
+$('go').onclick = async () => {
+  clearInterval(timer);
+  if (!navigator.hid) { $('msg').textContent = 'This browser has no WebHID. Use Chrome.'; return; }
+  try {
+    const [dev] = await navigator.hid.requestDevice({ filters: [{ vendorId: 0x388D, usagePage: 0xFF60, usage: 0x61 }] });
+    if (!dev) return;
+    if (!dev.opened) await dev.open();
+    hid = dev;
+    let last = Date.now();
+    dev.oninputreport = e => {
+      const d = new Uint8Array(e.data.buffer);
+      if (d[0] === 2 && d[1] === 0xF2) { last = Date.now(); $('msg').textContent = 'Connected'; show(d); }
+      else if (d[0] === 2 && d[1] === 0xF3 && d[31] === 3) {
+        lastReason = d[2];
+        const t = d[4], rows = [
+          ['Last sleep reason', REASON[d[2]] ?? `unknown (${d[2]})`],
+          ['Battery when it slept', d[3] === 255 ? 'not known' : `${d[3]} %`],
+          ['Low-battery test switch', !(t & 0x80) ? 'off' : `${t & 0x3F} % ${t & 0x40 ? '(active: cable out)' : '(armed: takes effect when the cable is out)'}`],
+          ['Starts that went back to low-battery sleep (since power-on)', d[5]],
+          ['Low-battery sleeps (since power-on)', u16(d, 6)],
+          ['Pairing-timeout sleeps (since power-on)', u16(d, 8)],
+        ];
+        $('sl').replaceChildren(...rows.map(([k, v]) => { const r = document.createElement('tr'); for (const x of [k, v]) { const td = document.createElement('td'); td.textContent = x; r.append(td); } return r; }));
+      }
+      else if (d[0] === 2 && d[1] === 0xF3 && d[31] === 2) {
+        $('pw').replaceChildren(...power(d).map(([k, v]) => { const r = document.createElement('tr'); for (const x of [k, v]) { const td = document.createElement('td'); td.textContent = x; r.append(td); } return r; }));
+      }
+      else if (d[0] === 2 && d[1] === 0xF5) {
+        $('tb').replaceChildren(...touch(d).map(([k, v]) => { const r = document.createElement('tr'); for (const x of [k, v]) { const td = document.createElement('td'); td.textContent = x; r.append(td); } return r; }));
+      }
+      else if (d[0] === 2 && d[1] === 0xF4) {
+        const t = d[2];
+        $('tmsg').textContent = !(t & 0x80) ? 'Test is off (it can only be switched on with the cable in).' : `Test set: ${t & 0x3F} %, ${t & 0x40 ? 'active' : 'takes effect when the cable is out'}.`;
+      }
+      else if (d[0] === 2 && d[1] === 0xF3) { boxes[d[31] ? 1 : 0] = box(d); showBoxes(); }
+      else if (d[0] === 0xFF) { last = Date.now(); $('msg').textContent = 'This firmware has no radio status. It needs this project\'s Vial firmware.'; }
+    };
+    timer = setInterval(() => {
+      const ask = new Uint8Array(32); ask.set([2, 0xF2]);
+      dev.sendReport(0, ask).catch(e => { clearInterval(timer); $('msg').textContent = e.message; });
+      for (const sel of [0, 1, 2, 3]) { const b = new Uint8Array(32); b.set([2, 0xF3, sel]); dev.sendReport(0, b).catch(() => {}); }
+      { const b = new Uint8Array(32); b.set([2, 0xF5]); dev.sendReport(0, b).catch(() => {}); }
+      if (Date.now() - last > 2000) $('msg').textContent = 'No reply. The slider may be on off, or Vial is open.';
+    }, 500);
+  } catch (e) { $('msg').textContent = e.message; }
+};
+</script>
