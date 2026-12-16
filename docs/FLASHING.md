@@ -76,8 +76,8 @@ It answers two questions, separately.
 | `KNOWN: STOCK` (`3075b0fa…e39e9`) and `BOARD: mac_100` | The stock firmware this port was made from. Go on |
 | `KNOWN: VIAL` | The keyboard already runs this project's tested image. Not a stock backup |
 | `This is a Vial firmware, not Lofree's stock` | A build of this project, or another Vial firmware (recognised by Vial's USB serial number). Every image `build.sh` makes says this, and so does a dump of a keyboard that runs one. **Not a stock backup:** `restore` would write it back, not stock |
-| `BOARD: <variant>`, no `KNOWN` line, not Vial | A stock version the project hasn't seen, on a board it has a variant for. Build that variant. Read "What the board check covers" below before you flash |
-| `BOARD: win_…` | A Windows-layout board. Its variant is **built but not tested on any keyboard**: you would be the first. See [VARIANTS.md](VARIANTS.md#being-the-first-on-a-variant) |
+| `BOARD: <variant>`, no `KNOWN` line, not Vial | A stock version the project hasn't seen, on a board it has a variant for. Read "What the board check covers" below before you flash. On a `win_*` board, don't flash until the firmware has been compared: [TESTING.md](TESTING.md) |
+| `BOARD: win_…` | A Windows-layout board. Its variant is **built but not tested on any keyboard**: you would be the first. Follow [TESTING.md](TESTING.md), and don't flash before the go-ahead described there |
 | `UNKNOWN board` | No variant matches. **Don't flash.** [VARIANTS.md](VARIANTS.md#adding-a-board) says how to add one |
 | `WARNING the dump is empty` | Read protection may be on. Stop. **Don't use `-t`** |
 
@@ -93,7 +93,7 @@ What a wrong guess costs depends on what is wrong:
 
 - **Wrong keymap only:** Esc + Left Shift held 2 s and Esc held while plugging in read the matrix, not the keymap, and still work.
 - **Wrong matrix** (the board check exists to prevent this): no key is read where it is, so neither shortcut works, and neither does Esc at start. A firmware that runs normally never trips the hang timer or a fault. **Nothing is left** short of a debug probe on the chip's SWD pins.
-- **Cable line not on C15, or never reading high:** every route waits for or asks C15 once the main loop runs ([SAFETY.md](SAFETY.md#what-every-route-depends-on)), so again nothing is left.
+- **Cable line not on C15, or never reading high:** Esc at start, the hang timer and the fault handlers never reach DFU mode once the main loop runs. The two shortcuts still should, after the time limit on the cable wait: press one on wireless, wait until the lights go out (1 min 34 s), then cable in and slider on wired. The limit is confirmed on the tested keyboard, but not on a board where C15 really is wrong ([SAFETY.md](SAFETY.md#what-every-route-depends-on)).
 
 Your dump can always be written back with `restore` whatever its hash, but only from DFU mode. That is why stage 0 and the checks straight after flashing come before anything else, and why being first on a board is a real risk.
 

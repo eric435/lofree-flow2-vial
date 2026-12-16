@@ -87,7 +87,7 @@ This is why the same hardware is assumed. It is a comparison of firmware, not a 
 
 ## Being the first on a variant
 
-Nobody has run a `win_*` image. What you risk: if the matrix or the cable line (C15) on your board is not what Lofree's image says, the keyboard can end up running a firmware with **no way back into DFU mode** ([FLASHING.md](FLASHING.md#what-the-board-check-covers)), and then only a debug probe helps. The board check, and the fact that the pins come from Lofree's own firmware for that board, make this unlikely; nobody has shown it can't happen. If you go on, follow [FLASHING.md](FLASHING.md) to the letter, and check in this order after the flash, cable in and slider on wired:
+Nobody has run a `win_*` image. To test one for this project, follow [TESTING.md](TESTING.md). What you risk: if the matrix on your board is not what Lofree's image says, the keyboard can end up running a firmware with **no way back into DFU mode** ([FLASHING.md](FLASHING.md#what-the-board-check-covers)), and then only a debug probe helps. A wrong cable line (C15) takes away most of the ways back, but not the two shortcuts. The board check, and the fact that the pins come from Lofree's own firmware for that board, make this unlikely; nobody has shown it can't happen. If you go on, follow [FLASHING.md](FLASHING.md) to the letter, and check in this order after the flash, cable in and slider on wired:
 
 1. Every key types, on the Mac layer and after Fn + N on the Windows layer.
 2. Fn + Left Shift + Esc enters DFU mode. Then Esc + Left Shift held 2 s does too.

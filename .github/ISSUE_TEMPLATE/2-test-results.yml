@@ -1,0 +1,156 @@
+name: "Test results (stage 2)"
+description: You have flashed an image after a maintainer's go-ahead. Report what works and what doesn't.
+title: "[Test results] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Only for keyboards that got a go-ahead in a Board check issue. The checks are in the [testing guide](https://github.com/eric435/lofree-flow2-vial/blob/main/docs/TESTING.md#the-checks).
+
+        **Did a write fail or stop half-way?** Leave the cable in, don't touch the slider, and don't restart the keyboard. Say so under "What went wrong".
+  - type: dropdown
+    id: model
+    attributes:
+      label: Model
+      options:
+        - 100 keys, Windows layout
+        - 84 keys, Windows layout
+        - 68 keys, Windows layout
+    validations:
+      required: true
+  - type: input
+    id: board_check
+    attributes:
+      label: Your Board check issue
+      description: The link to the issue with the go-ahead.
+    validations:
+      required: true
+  - type: input
+    id: hash
+    attributes:
+      label: SHA-256 of the image you flashed
+      description: "`flow2.py` prints it before it writes, and again after `readback matches`."
+    validations:
+      required: true
+  - type: dropdown
+    id: state
+    attributes:
+      label: What state is the keyboard in now?
+      options:
+        - Running the test firmware
+        - Back on Lofree's firmware
+        - In update mode after a failed write
+        - Not working
+    validations:
+      required: true
+  - type: dropdown
+    id: keys_mac
+    attributes:
+      label: "A1. Every key works on the Mac layer (Fn + M)"
+      options:
+        - Pass
+        - Fail
+        - Not tested
+    validations:
+      required: true
+  - type: dropdown
+    id: keys_win
+    attributes:
+      label: "A2. Every key works on the Windows layer (Fn + N)"
+      options:
+        - Pass
+        - Fail
+        - Not tested
+    validations:
+      required: true
+  - type: dropdown
+    id: dfu1
+    attributes:
+      label: "A3. Fn + Left Shift + Esc enters update mode"
+      options:
+        - Pass
+        - Fail
+        - Not tested
+    validations:
+      required: true
+  - type: dropdown
+    id: dfu2
+    attributes:
+      label: "A4. Esc + Left Shift held 2 s enters update mode"
+      options:
+        - Pass
+        - Fail
+        - Not tested
+    validations:
+      required: true
+  - type: dropdown
+    id: vial
+    attributes:
+      label: "B5. Vial finds it, the picture matches, and changing a key works"
+      options:
+        - Pass
+        - Fail
+        - Not tested
+    validations:
+      required: true
+  - type: dropdown
+    id: lights
+    attributes:
+      label: "B6. Backlight and Caps Lock light"
+      options:
+        - Pass
+        - Fail
+        - Not tested
+    validations:
+      required: true
+  - type: dropdown
+    id: touch
+    attributes:
+      label: "B7. Touch bar slides"
+      options:
+        - Pass
+        - Fail
+        - Not tested
+    validations:
+      required: true
+  - type: dropdown
+    id: bluetooth
+    attributes:
+      label: "B8. Bluetooth"
+      options:
+        - Pass
+        - Fail
+        - Not tested
+    validations:
+      required: true
+  - type: dropdown
+    id: dongle
+    attributes:
+      label: "B9. 2.4 GHz"
+      options:
+        - Pass
+        - Fail
+        - Not tested
+    validations:
+      required: true
+  - type: dropdown
+    id: sleep
+    attributes:
+      label: "B10. Sleeps and wakes"
+      options:
+        - Pass
+        - Fail
+        - Not tested
+    validations:
+      required: true
+  - type: textarea
+    id: problems
+    attributes:
+      label: What went wrong
+      description: For each fail, say what you did, what you expected and what happened. For a key, give its name and the layer.
+  - type: textarea
+    id: output
+    attributes:
+      label: What `flow2.py flash` printed
+      description: Leave out any line with a path that contains your computer's user name. Don't attach your backup file.
+      render: text

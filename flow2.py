@@ -254,6 +254,10 @@ def report(path: Path) -> bytes:
                 "this firmware back, not Lofree's. Keep the dump you made before your first flash.")
     elif sha(first) == KNOWN_STOCK:
         print("Next: build the Vial image (docs/BUILDING.md), then flash it (docs/FLASHING.md).")
+    elif variant and variant not in BOARDS_TESTED:
+        print("Do not flash yet. Nobody has run this variant on a keyboard: docs/TESTING.md says\n"
+              "how to report this output and what has to be checked first. Keep this dump:\n"
+              "`restore` writes it back whatever its hash.")
     elif variant and not known:
         print("This firmware version is not one the project has seen. That does not stop a\n"
               f"flash: the board is recognised, so build and flash the {variant} variant\n"

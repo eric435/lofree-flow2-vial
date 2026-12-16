@@ -1,0 +1,69 @@
+name: "Board check (stage 1)"
+description: You have a Windows-layout Flow 2 and have read its firmware with flow2.py. Nothing is written to the keyboard.
+title: "[Board check] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Follow stage 1 of the [testing guide](https://github.com/eric435/lofree-flow2-vial/blob/main/docs/TESTING.md) first.
+
+        **Don't attach your backup file.** It is Lofree's firmware, and this issue is public. If we need it, we'll ask for it and agree on a private way to send it.
+  - type: dropdown
+    id: model
+    attributes:
+      label: Model
+      options:
+        - 100 keys, Windows layout
+        - 84 keys, Windows layout
+        - 68 keys, Windows layout
+        - Another one (describe it under Notes)
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: What `python3 flow2.py backup` printed
+      description: Paste all of it, except the line that starts with `file`. That line contains your computer's user name.
+      render: text
+    validations:
+      required: true
+  - type: dropdown
+    id: restarted
+    attributes:
+      label: Does the keyboard type normally again after the restart?
+      options:
+        - "Yes"
+        - "No (describe it under Notes)"
+    validations:
+      required: true
+  - type: input
+    id: computer
+    attributes:
+      label: Computer
+      placeholder: "MacBook Air M2, macOS 26.1"
+    validations:
+      required: true
+  - type: dropdown
+    id: stage2
+    attributes:
+      label: Would you do stage 2 (flashing)?
+      description: It can leave the keyboard unusable. A board check alone already helps.
+      options:
+        - "No, only this check"
+        - "Yes, and this isn't my only keyboard"
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+      description: Anything that went differently from the guide.
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: Please confirm
+      options:
+        - label: I have a copy of my backup that isn't on this computer.
+          required: true
+        - label: I won't flash anything until a maintainer says go in this issue.
+          required: true
