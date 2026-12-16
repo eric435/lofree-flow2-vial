@@ -1,5 +1,5 @@
 name: "Board check (stage 1)"
-description: You have a Windows-layout Flow 2 and have read its firmware with flow2.py. Nothing is written to the keyboard.
+description: For any Flow 2, Mac or Windows layout. Report what flow2.py reads from it. Nothing is written to the keyboard.
 title: "[Board check] "
 body:
   - type: markdown
@@ -12,7 +12,11 @@ body:
     id: model
     attributes:
       label: Model
+      description: The Mac layout has four keys left of the space bar, starting with Fn. The Windows layout has three.
       options:
+        - 100 keys, Mac layout
+        - 84 keys, Mac layout
+        - 68 keys, Mac layout
         - 100 keys, Windows layout
         - 84 keys, Windows layout
         - 68 keys, Windows layout
@@ -65,5 +69,5 @@ body:
       options:
         - label: I have a copy of my backup that isn't on this computer.
           required: true
-        - label: I won't flash anything until a maintainer says go in this issue.
+        - label: I've read in the guide whether my board needs a go-ahead. If it does, I won't flash anything before I get it in this issue.
           required: true

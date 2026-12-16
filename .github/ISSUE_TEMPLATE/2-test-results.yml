@@ -1,11 +1,11 @@
 name: "Test results (stage 2)"
-description: You have flashed an image after a maintainer's go-ahead. Report what works and what doesn't.
+description: You have flashed a Flow 2, Mac or Windows layout. Report what works and what doesn't.
 title: "[Test results] "
 body:
   - type: markdown
     attributes:
       value: |
-        Only for keyboards that got a go-ahead in a Board check issue. The checks are in the [testing guide](https://github.com/eric435/lofree-flow2-vial/blob/main/docs/TESTING.md#the-checks).
+        For the released image on a 100-key Mac-layout board, or an image you got a go-ahead for. The checks are in the [testing guide](https://github.com/eric435/lofree-flow2-vial/blob/main/docs/TESTING.md#the-checks).
 
         **Did a write fail or stop half-way?** Leave the cable in, don't touch the slider, and don't restart the keyboard. Say so under "What went wrong".
   - type: dropdown
@@ -13,6 +13,7 @@ body:
     attributes:
       label: Model
       options:
+        - 100 keys, Mac layout
         - 100 keys, Windows layout
         - 84 keys, Windows layout
         - 68 keys, Windows layout
@@ -22,7 +23,7 @@ body:
     id: board_check
     attributes:
       label: Your Board check issue
-      description: The link to the issue with the go-ahead.
+      description: The link to it. Windows-layout boards need the go-ahead from that issue.
     validations:
       required: true
   - type: input
@@ -46,7 +47,7 @@ body:
   - type: dropdown
     id: keys_mac
     attributes:
-      label: "A1. Every key works on the Mac layer (Fn + M)"
+      label: "A1. Every key works (Windows-layout boards - on the Mac layer, Fn + M)"
       options:
         - Pass
         - Fail
@@ -56,8 +57,9 @@ body:
   - type: dropdown
     id: keys_win
     attributes:
-      label: "A2. Every key works on the Windows layer (Fn + N)"
+      label: "A2. Windows-layout boards only - every key works on the Windows layer (Fn + N)"
       options:
+        - Mac-layout board (no such layer)
         - Pass
         - Fail
         - Not tested
@@ -143,6 +145,11 @@ body:
         - Not tested
     validations:
       required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Part C, if you tried any of it
+      description: Which of checks 11 to 14 you tried, and what happened.
   - type: textarea
     id: problems
     attributes:

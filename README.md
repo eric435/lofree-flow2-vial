@@ -1,6 +1,6 @@
 # Vial for the Lofree Flow 2
 
-An unofficial QMK/Vial firmware for the **Lofree Flow 2**, with Bluetooth and 2.4 GHz kept working. It is tested on the full-size Mac-layout board (100 keys, model OE926, USB `388d:0027`); the Windows-layout boards (100, 84 and 68 keys) are **built but not yet on a keyboard**: [docs/VARIANTS.md](docs/VARIANTS.md). Have one? [Help test it](docs/TESTING.md); the first stage only reads the keyboard. Remap every key, the touch bar and the layers in [Vial](https://get.vial.today) instead of Lofree's VIA keymap.
+An unofficial QMK/Vial firmware for the **Lofree Flow 2**, with Bluetooth and 2.4 GHz kept working. It is tested on the full-size Mac-layout board (100 keys, model OE926, USB `388d:0027`); the Windows-layout boards (100, 84 and 68 keys) are **built but not yet on a keyboard**: [docs/VARIANTS.md](docs/VARIANTS.md). [Testers are welcome](docs/TESTING.md) for every Flow 2, Mac or Windows layout; the first stage only reads the keyboard. Remap every key, the touch bar and the layers in [Vial](https://get.vial.today) instead of Lofree's VIA keymap.
 
 It is a from-source keyboard port, not a fork of Vial: the keyboard's folder is built against an unmodified [vial-qmk](https://github.com/vial-kb/vial-qmk) at a fixed commit. The same keyboard source is also in a vial-qmk checkout, on the [`lofree-flow2` branch of eric435/vial-qmk](https://github.com/eric435/vial-qmk/tree/lofree-flow2); build and flash from this repository. Where it behaves differently from stock QMK or Vial is listed in [docs/UPSTREAM-DIFFERENCES.md](docs/UPSTREAM-DIFFERENCES.md). No Lofree code or binary is in this repository or in the image. The hardware facts it needs (pins, keymaps, radio protocol, touch bar protocol, sleep sequence) were read from the stock firmware's disassembly; see [docs/STOCK-NOTES.md](docs/STOCK-NOTES.md).
 
@@ -124,7 +124,7 @@ The keys below are the Mac 100-key board's. The Windows-layout boards follow the
 | | |
 |---|---|
 | [docs/VARIANTS.md](docs/VARIANTS.md) | The four boards, what is tested on which, adding a board |
-| [docs/TESTING.md](docs/TESTING.md) | For testers of the Windows-layout boards: what to run, check and report |
+| [docs/TESTING.md](docs/TESTING.md) | For testers of any Flow 2: what to run, check and report |
 | [docs/HARDWARE.md](docs/HARDWARE.md) | Chip, pins, matrix, slider, power, lights |
 | [docs/BUILDING.md](docs/BUILDING.md) | Setup, build, reproducible hashes, `TOUCH_MODE`, the checks |
 | [docs/FLASHING.md](docs/FLASHING.md) | Back up, flash, check, go back to stock, recovery |

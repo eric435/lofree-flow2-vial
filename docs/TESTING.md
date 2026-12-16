@@ -1,21 +1,27 @@
-# Testing a Windows-layout board
+# Testing on your Flow 2
 
-The 100-, 84- and 68-key Windows-layout boards have a build, but nobody has run it on one. This guide is for people who want to help change that.
+Testers are welcome for **every Flow 2, Mac or Windows layout**. This firmware has run on one keyboard so far.
 
-There are two stages. **Stage 1 only reads your keyboard.** Stage 2 writes to it, and starts only after a maintainer has said go for your keyboard.
+| Your board | Where it stands | How you can help |
+|---|---|---|
+| 100 keys, Mac layout | Tested on one keyboard, [released](https://github.com/eric435/lofree-flow2-vial/releases) | Show that it works on a second one, and try what is [not yet confirmed](#c-not-yet-confirmed-on-any-keyboard) |
+| 100, 84 or 68 keys, Windows layout | Built, never run on a keyboard | Stage 1 first. Stage 2 makes you the first |
+| 84 or 68 keys, Mac layout | No build | Stage 1 only: it shows what a build would need |
+
+**Which layout is it?** The Mac layout has four keys left of the space bar, and the first is Fn. The Windows layout has three, with Fn right of the space bar.
+
+There are two stages. **Stage 1 only reads your keyboard.** Stage 2 writes to it, and most boards need a maintainer's go-ahead first.
 
 ## Before you volunteer
 
-**Stage 2 can leave your keyboard unusable.** There is no reset button. If this firmware is wrong about your board, it may have no way back to its update mode, and repair could then mean opening it and using a debug probe. Don't flash your only keyboard.
+**Stage 2 can leave your keyboard unusable.** There is no reset button. If this firmware is wrong about your board, it may have no way back to its update mode, and repair could then mean opening it and using a debug probe. The risk is highest on the Windows-layout boards, where nobody has tried it. Don't flash your only keyboard.
 
 You need:
 
-- a Lofree Flow 2 with the Windows layout, still running Lofree's firmware
+- a Lofree Flow 2, still running Lofree's firmware
 - a Mac (nothing else has been tried)
 - a USB cable that goes straight into the computer, without a hub
 - to be comfortable running commands in Terminal
-
-"Windows layout" means three keys left of the space bar, with Fn on its right.
 
 ## Stage 1: check (nothing is written)
 
@@ -59,8 +65,9 @@ If a step fails, stop there and say so in the issue. Nothing has been written, s
 
 | `flow2.py` printed | Next |
 |---|---|
-| `KNOWN: STOCK  Lofree's v14 image …` and a `BOARD: win_…` line | Your firmware is the one the build was made from. A maintainer can decide on stage 2 |
-| A `BOARD: win_…` line, but no `KNOWN` line | Another firmware version. A maintainer will ask you to send the backup **privately**, to compare how it uses the hardware. No flashing until that is done |
+| `KNOWN: STOCK  Flow 2 full-size (100 keys) …` and `BOARD: mac_100` | The same firmware as on the tested keyboard. You can go on to stage 2 with the released image, without waiting |
+| `KNOWN: STOCK  Lofree's v14 image …` and a `BOARD: win_…` line | Your firmware is the one the build was made from. Wait: a maintainer decides on stage 2 |
+| A `BOARD:` line, but no `KNOWN` line | Another firmware version. A maintainer will ask you to send the backup **privately**, to compare how it uses the hardware. No flashing until that is done |
 | `UNKNOWN board` | There is no build for your board. No flashing |
 
 **If you are asked for the backup**, the maintainer gives you an email address in your issue. Don't send it before that.
@@ -71,18 +78,23 @@ If a step fails, stop there and say so in the issue. Nothing has been written, s
 
 A backup you send is used only for that comparison. It isn't published or passed on, and it is deleted when it is no longer needed.
 
-**Stop here until a maintainer says go in your issue**, even if `flow2.py` recognises your board.
+**Unless yours is the first row, stop here until a maintainer says go in your issue**, even if `flow2.py` recognises your board.
 
-## Stage 2: flash (only after the go-ahead)
+## Stage 2: flash
 
-The go-ahead names one image file and its SHA-256. Use only that file. Do this when you have time to finish, and keep the computer from going to sleep.
+Use only the image meant for your board:
+
+- **`KNOWN: STOCK  Flow 2 full-size` and `BOARD: mac_100`:** `flow2_mac_100_touch3_vial.bin` from [release v0.1.0](https://github.com/eric435/lofree-flow2-vial/releases/tag/v0.1.0). Its SHA-256 is `ea482343e1dabedf9b74dfcb27eeef9071de9ff20a7cecffc3512609e0deaa5b`.
+- **Every other board:** only after the go-ahead in your issue, which names the image and its SHA-256.
+
+Do this when you have time to finish, and keep the computer from going to sleep.
 
 **If a write fails or is interrupted: leave the cable in, don't touch the slider, and don't restart the keyboard.** Pulling the cable starts a half-written firmware. Run the same command again. Add `--allow-unknown-device` only if it then says that the keyboard isn't recognised. If it fails again, say so in your issue and leave the keyboard as it is.
 
-1. Download the image into the `lofree-flow2-vial` folder and check that its hash is the one in the go-ahead:
+1. Download the image into the `lofree-flow2-vial` folder and check that its hash is the one given for your board:
 
    ```bash
-   shasum -a 256 flow2_win_*.bin
+   shasum -a 256 flow2_*_vial.bin
    ```
 
 2. Enter update mode (Fn + Left Shift + Esc) and write your **own** firmware back. This proves that writing works on your computer:
@@ -93,13 +105,13 @@ The go-ahead names one image file and its SHA-256. Use only that file. Do this w
 
    It asks you to type `flash`. It must end with `readback matches`. Check that the keyboard types.
 
-3. Enter update mode again and flash the image. Put your model's number in the file name (`100`, `84` or `68`):
+3. Enter update mode again and flash the image. Use your image's file name; this is the Mac 100-key one:
 
    ```bash
-   python3 flow2.py flash flow2_win_100_touch3_vial.bin --stock firmware/stock/flow2_full.bin
+   python3 flow2.py flash flow2_mac_100_touch3_vial.bin --stock firmware/stock/flow2_full.bin
    ```
 
-   Before you type `flash`, check that the `sha256` it shows is the one in the go-ahead and that `board` names your model. `not a known image (untested)` is expected.
+   Before you type `flash`, check that the `sha256` it shows is the one given for your board and that `board` names your model. On a Windows-layout board, `not a known image (untested)` is expected.
 
 4. Do the checks below, then open a [**Test results** issue](https://github.com/eric435/lofree-flow2-vial/issues/new?template=2-test-results.yml).
 
@@ -113,8 +125,8 @@ Do them in this order, with the cable in and the slider on **wired**.
 
 **Stop at the first failure in this part** and [go back to Lofree's firmware](#going-back).
 
-1. Press Fn + M (Mac layer). Every key works. An online keyboard tester shows the keys that don't type a character.
-2. Press Fn + N (Windows layer). Every key works.
+1. Every key works. On a Windows-layout board press Fn + M first, for its Mac layer. An online keyboard tester shows the keys that don't type a character.
+2. Windows-layout boards only: press Fn + N (Windows layer). Every key works.
 3. Fn + Left Shift + Esc enters update mode. This command shows one `Found DFU` line:
 
    ```bash
@@ -135,12 +147,20 @@ A failure here doesn't put the keyboard at risk. Note it and go on.
 9. 2.4 GHz: with Lofree's dongle plugged in, press the 2.4 GHz key and type.
 10. Sleep: on wireless, leave the keyboard alone for 90 seconds. The lights go out after about 60. Press Space, wait 2 seconds, and type. The Space itself is usually lost.
 
-| Keys | 100 and 84 keys | 68 keys |
-|---|---|---|
-| Bluetooth 1, 2, 3 | Fn + 1, 2, 3 | Fn + Q, W, E |
-| 2.4 GHz | Fn + 4 | Fn + R |
-| Backlight brightness, Mac layer | F5, F6 | Fn + 5, 6 |
-| Backlight brightness, Windows layer | Fn + F5, F6 | Fn + 5, 6 |
+| Keys | Mac layout, 100 keys | Windows layout, 100 and 84 keys | Windows layout, 68 keys |
+|---|---|---|---|
+| Bluetooth 1, 2, 3 | Fn + 1, 2, 3 | Fn + 1, 2, 3 | Fn + Q, W, E |
+| 2.4 GHz | Fn + 4 | Fn + 4 | Fn + R |
+| Backlight brightness | F5, F6 | F5, F6 (Windows layer: Fn + F5, F6) | Fn + 5, 6 |
+
+### C. Not yet confirmed on any keyboard
+
+Optional, and most useful from Mac-layout testers, whose board is known to do parts A and B. Say in the results which ones you tried.
+
+11. Shortcuts: Fn + Space turns the touch bar off and on. Fn + Tab swaps the F keys and the media keys (not on the 68-key board). On the Mac layout, F4 sends Cmd + Space, Fn + Delete locks the screen, and Fn + H sends F11.
+12. Vial features, one at a time: a macro, a tap dance, a combo and a key override. Keep a macro shorter than 10 seconds: a longer one restarts the keyboard or puts it into update mode.
+13. Battery: how long it lasts on wireless, and roughly how much you typed.
+14. Pairing that nobody answers: turn off Bluetooth on the computers nearby, and on wireless hold a Bluetooth key for 3 seconds. The lights go out after about 60 seconds, and a key wakes it. This clears that slot's pairing.
 
 ### Already known
 
@@ -160,9 +180,11 @@ If neither shortcut works and **no write was interrupted**: slider on wired, unp
 
 ## For the maintainer: before saying go
 
+This is for every board except a `mac_100` with known stock firmware, whose testers use the release.
+
 1. **The stage 1 output** has a `KNOWN: STOCK  Lofree's v14 image` line and the matching `BOARD:` line, and the keyboard types again after the restart.
-2. **Any other stock version:** first see whether another tester's issue has the same `sha256 64 KiB`; one backup is enough for both. Otherwise give the tester the project's email address in the issue. Save the file in `firmware/testers/issue-<number>/` (git-ignored), check that its SHA-256 is the `sha256 (all)` in the issue, and compare it with the v14 image. Only read it, never flash it to your own keyboard. Post the findings, not the file, and delete the file and the email afterwards. The board check covers only the matrix and the USB ID. Look at the cable line (C15), the slider (B9, C14), the radio and touch bar ports, the lights, the SPI flash and the sleep sequence ([STOCK-NOTES.md](STOCK-NOTES.md)).
-3. **One tester per model at first.** Start with the 100-key board: its matrix is the tested board's. On the other two, three of the functions on the DFU-critical list differ ([VARIANTS.md](VARIANTS.md#compared-with-the-build-before-the-split)).
+2. **Any other stock version:** first see whether another tester's issue has the same `sha256 64 KiB`; one backup is enough for both. Otherwise give the tester the project's email address in the issue. Save the file in `firmware/testers/issue-<number>/` (git-ignored), check that its SHA-256 is the `sha256 (all)` in the issue, and compare it with the v14 image (for `mac_100`, with the known stock dump). Only read it, never flash it to your own keyboard. Post the findings, not the file, and delete the file and the email afterwards. The board check covers only the matrix and the USB ID. Look at the cable line (C15), the slider (B9, C14), the radio and touch bar ports, the lights, the SPI flash and the sleep sequence ([STOCK-NOTES.md](STOCK-NOTES.md)).
+3. **One tester per Windows-layout model at first.** Start with the 100-key board: its matrix is the tested board's. On the other two, three of the functions on the DFU-critical list differ ([VARIANTS.md](VARIANTS.md#compared-with-the-build-before-the-split)).
 4. **Send the image yourself**, as a pre-release for that model only, with its SHA-256. Another compiler gives other bytes.
 5. **Name the image and the hash in the go-ahead**, and be reachable while they flash.
 6. **Afterwards**, update the README's status table and [VARIANTS.md](VARIANTS.md) with what was confirmed. Add the hash to `KNOWN_IMAGES` in `flow2.py` only then.

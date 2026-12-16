@@ -259,10 +259,10 @@ def report(path: Path) -> bytes:
               "how to report this output and what has to be checked first. Keep this dump:\n"
               "`restore` writes it back whatever its hash.")
     elif variant and not known:
-        print("This firmware version is not one the project has seen. That does not stop a\n"
-              f"flash: the board is recognised, so build and flash the {variant} variant\n"
-              f"(./build.sh {variant}). Keep this dump: `restore` writes it back whatever its\n"
-              "hash. docs/FLASHING.md, 'Identify', says what the recognition does not cover.")
+        print("Do not flash yet. The board is recognised, but the project has not seen this\n"
+              "firmware version, so the rest of the hardware may differ: docs/TESTING.md says how\n"
+              "to report this output and have it compared. Keep this dump: `restore` writes it\n"
+              "back whatever its hash.")
     elif not variant:
         print("UNKNOWN board. Neither a known firmware nor a matrix and USB ID this project has\n"
               "a variant for. Do not flash: read docs/FLASHING.md, 'Identify', and\n"

@@ -40,7 +40,7 @@ These hold in every task.
 |---|---|
 | `README.md` | Status table, quick start, recovery box |
 | `docs/VARIANTS.md` | The boards, what is tested on which, current hashes, adding a board |
-| `docs/TESTING.md` | Testing a Windows-layout board: the two stages, the go-ahead, the issue forms |
+| `docs/TESTING.md` | Testers of any Flow 2: the two stages, who needs a go-ahead, the issue forms |
 | `docs/FLASHING.md` | Back up, flash, checks, recovery table, manual commands |
 | `docs/BUILDING.md` | Setup, build, `BUILD_ID`, `TOUCH_MODE`, the checks |
 | `docs/SAFETY.md` | DFU routes, the static gate, adding features |
