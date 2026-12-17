@@ -187,6 +187,6 @@ This is for every board except a `mac_100` with known stock firmware, whose test
 3. **One tester per Windows-layout model at first.** Start with the 100-key board: its matrix is the tested board's. On the other two, three of the functions on the DFU-critical list differ ([VARIANTS.md](VARIANTS.md#compared-with-the-build-before-the-split)).
 4. **Send the image yourself**, as a pre-release for that model only, with its SHA-256. Another compiler gives other bytes.
 5. **Name the image and the hash in the go-ahead**, and be reachable while they flash.
-6. **Afterwards**, update the README's status table and [VARIANTS.md](VARIANTS.md) with what was confirmed. Add the hash to `KNOWN_IMAGES` in `flow2.py` only then.
+6. **Afterwards**, update the README's status table and [VARIANTS.md](VARIANTS.md) with what was confirmed. Add the hash to `KNOWN_IMAGES` in `flow2.py` only then. Update the status table in the fork's readme too ([BUILDING.md](BUILDING.md#the-copy-in-the-vial-qmk-fork)).
 
 `tools/emulate_vial.py` runs only on `mac_100`, so the Windows-layout images haven't been through it.

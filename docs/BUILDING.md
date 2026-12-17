@@ -74,6 +74,18 @@ The touch bar driver was brought up in stages; `rules.mk` and `build.sh` both de
 | 2 | Also answers the bar and sends it on / off / sleep commands | Built, skipped on hardware (3 differs from it only by sending the events on) |
 | 3 | Also sends slides as encoder 0 turns and taps as the key at the bottom row's column 7: (5,7), or (4,7) on the 68-key board | **Tested on the keyboard** (Mac 100-key) |
 
+## The copy in the vial-qmk fork
+
+`vial/keyboards/lofree` in this repository is the original. The [`lofree-flow2` branch of eric435/vial-qmk](https://github.com/eric435/vial-qmk/tree/lofree-flow2) holds a copy in QMK's own layout. Change the source here first, then carry the change over to the fork. With the fork checked out in `./vial-qmk-fork` (git-ignored), on that branch and up to date:
+
+```bash
+python3 tools/compare_fork.py
+```
+
+It exits 0 if the two match. Comments, formatting and the few differences listed in the script are allowed. It doesn't check the readmes, which differ on purpose: the fork's has its own status table, to be updated by hand whenever a board is confirmed.
+
+Don't copy the fork's formatting back here just to make the files identical: any edit under `vial/keyboards/lofree/flow2` changes `BUILD_ID`.
+
 ## Checks before flashing anything new
 
 The image's size must stay at or below 65,536 bytes: `flow2.py flash` refuses larger images, because `restore` writes back only 64 KiB.
