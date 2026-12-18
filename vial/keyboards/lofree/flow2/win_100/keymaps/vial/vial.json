@@ -14,7 +14,8 @@
     {"name": "Fn swap", "title": "Swap the F keys and the media keys (stock Fn + Tab); saved", "shortName": "Fn swap"},
     {"name": "Light time", "title": "Backlight timer: press, type seconds (0 = stays on), Enter; three flashes = saved", "shortName": "Light s"},
     {"name": "Sleep time", "title": "Sleep timer: press, type seconds (30 or more), Enter; three flashes = saved", "shortName": "Sleep s"},
-    {"name": "Force pair", "title": "Stock Fn + Left Shift + 2: radio command 62; hold 3 s to also pair Bluetooth 2", "shortName": "F.pair"}
+    {"name": "Force pair", "title": "Stock Fn + Left Shift + 2: radio command 62; hold 3 s to also pair Bluetooth 2", "shortName": "F.pair"},
+    {"name": "Sleep now", "title": "Sleep as soon as all keys are up (wireless, cable out); any key wakes it", "shortName": "Sleep"}
   ],
   "matrix": {"rows": 6, "cols": 18},
   "layouts": {

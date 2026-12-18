@@ -82,9 +82,11 @@ A backup you send is used only for that comparison. It isn't published or passed
 
 ## Stage 2: flash
 
+**First row above (`mac_100` with known stock)?** [INSTALL.md](INSTALL.md) does this stage with one command. Then do the checks below.
+
 Use only the image meant for your board:
 
-- **`KNOWN: STOCK  Flow 2 full-size` and `BOARD: mac_100`:** `flow2_mac_100_touch3_vial.bin` from [release v0.1.0](https://github.com/eric435/lofree-flow2-vial/releases/tag/v0.1.0). Its SHA-256 is `ea482343e1dabedf9b74dfcb27eeef9071de9ff20a7cecffc3512609e0deaa5b`.
+- **`KNOWN: STOCK  Flow 2 full-size` and `BOARD: mac_100`:** `flow2_mac_100_touch3_vial.bin` from [release v0.2.0](https://github.com/eric435/lofree-flow2-vial/releases/tag/v0.2.0). Its SHA-256 is `caed9fa4d0c0defe274d0991e8d66e273b63ab39408b43d2e5d0750ff16bd78c`.
 - **Every other board:** only after the go-ahead in your issue, which names the image and its SHA-256.
 
 Do this when you have time to finish, and keep the computer from going to sleep.

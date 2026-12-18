@@ -24,7 +24,7 @@ No other upstream file is changed.
 | Deep sleep | `sleep.c` | The chip's STOP mode, on battery in wireless mode. Every wake restarts the chip; the key that woke it is lost ([SLEEP.md](SLEEP.md)) |
 | Radio driver | `radio.c` | The FR8003A module on UART3, for Bluetooth and 2.4 GHz, through QMK's `BLUETOOTH_DRIVER = custom` hooks ([WIRELESS.md](WIRELESS.md)) |
 | Touch bar driver | `touch.c` | A separate chip on UART1. Slides are encoder 0 (`ENCODER_DRIVER = custom`, no pins); a tap is a key press at a matrix position that has no switch ([TOUCHBAR.md](TOUCHBAR.md)) |
-| Settings keys | `settings.c` | "Light time" and "Sleep time": press, type seconds, Enter; digits and Enter are swallowed meanwhile. "Fn swap" swaps F1–F12 with twelve media keycodes **by keycode, wherever they are in the keymap** |
+| Settings keys | `settings.c` | "Light time" and "Sleep time": press, type seconds, Enter; digits and Enter are swallowed meanwhile. "Sleep now" starts the idle sleep without the wait (`flow2.c`; [SLEEP.md](SLEEP.md#the-sleep-now-key)); it is not QMK's `KC_SLEP`, which puts the computer to sleep. "Fn swap" swaps F1–F12 with twelve media keycodes **by keycode, wherever they are in the keymap** |
 | Status page | `tools/radio_status.html` | WebHID page that reads the raw HID commands below |
 
 ## QMK behaviour that is replaced
@@ -56,7 +56,7 @@ No other upstream file is changed.
 
 - The `default` keymaps (no VIA, no Vial) build, but have never been on a keyboard and have no status page.
 - One Vial UID per variant, each random. `VIAL_INSECURE` is off. Unlock: Esc + Enter.
-- Eleven custom keycodes (Vial's User tab), the same on every variant.
+- Twelve custom keycodes (Vial's User tab), the same on every variant.
 - Extra raw HID commands, sent as VIA "get keyboard value" (`02`) with ids neither VIA nor Vial uses: `02 F2` status, `02 F3 00`–`03` black box, `02 F4 nn` low-battery test switch, `02 F5` touch bar counters. They answer without Vial's unlock, and `02 F4` changes state although it is a "get". None reads or sends keys.
 
 ## USB identity

@@ -16,3 +16,6 @@ __pycache__/
 
 # Local vial-qmk fork checkout (branch lofree-flow2), its own git repository
 vial-qmk-fork/
+
+# Your own files: keymap cheat sheets, wallpapers, saved Vial layouts
+personal/

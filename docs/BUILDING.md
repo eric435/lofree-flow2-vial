@@ -44,7 +44,7 @@ TOUCH_MODE=1 ./build.sh         # touch bar listen-only stage
 
 Output: `firmware/builds/flow2_<variant>_touch<TOUCH_MODE>_<keymap>.bin` and the matching `.elf` (symbols, for the checks below). The script pads the image to whole 256-byte flash pages and prints its size, the room left below 64 KiB, and its SHA-256.
 
-The sizes and hashes the current source gives are in [VARIANTS.md](VARIANTS.md#builds). The `mac_100` one is the image tested on a keyboard (README, status table); add a hash to `KNOWN_IMAGES` in `flow2.py` only after that image has been confirmed on a keyboard.
+The sizes and hashes the current source gives are in [VARIANTS.md](VARIANTS.md#builds). Only the `mac_100` one has been on a keyboard, released as `v0.2.0` (README, status). Add a hash to `KNOWN_IMAGES` in `flow2.py` only after that image has been confirmed on a keyboard.
 
 ### What the script does to the checkout
 
@@ -100,7 +100,7 @@ For each function on the DFU-critical list (the ways into the bootloader, the fa
 
 Keep the `.elf` of every image you flash; it is the baseline for the next comparison.
 
-**Your baseline.** For a Mac 100-key board: build `mac_100` from an unchanged checkout of this repository with Arm GNU Toolchain 15.3.Rel2. If the hash is the tested one, its `.elf` is the `.elf` of the image proven on the keyboard, and the baseline for anything you change. With another toolchain the hash differs: take the tested `.elf` from the project's releases as the baseline instead (check it against the release's `SHA256SUMS`), and expect address-only differences from the compiler on top of your own. For the Windows-layout boards nothing is proven on their hardware yet.
+**Your baseline.** For a Mac 100-key board: build `mac_100` from an unchanged checkout of this repository at tag `v0.2.0` with Arm GNU Toolchain 15.3.Rel2. If the hash is the tested one, its `.elf` is the `.elf` of the image proven on the keyboard, and the baseline for anything you change. With another toolchain the hash differs: take the tested `.elf` from the project's releases as the baseline instead (check it against the release's `SHA256SUMS`), and expect address-only differences from the compiler on top of your own. For the Windows-layout boards nothing is proven on their hardware yet.
 
 Example, the touch listen-only image (`TOUCH_MODE=1`) against the tested `TOUCH_MODE=3` image: on the list as it then was (22 functions; two were added since) 7 identical, 15 address-only, 0 DIFFERS; one call to `deep_sleep` (from `housekeeping_task_kb`), one `wfi` in `sleep_stop` besides ChibiOS's idle thread. Given every function the two images share (939), only 10 differ, all in the touch driver (`touch.c` and its `encoder_driver_task`), as intended. Since both modes are built from the same files, they also share one `BUILD_ID`, so switching `TOUCH_MODE` alone should keep the Vial keymap (not tried).
 

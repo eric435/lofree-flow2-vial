@@ -140,6 +140,12 @@ static uint8_t  held_device; // Fn+1..4 being held, waiting for PAIR_HOLD_MS
 static bool     held_forced; // it is FORCE_PAIR that is held
 static uint32_t held_device_since;
 
+// SLEEP_NOW was pressed. It only makes housekeeping_task_kb() say "idle" early: every
+// check in sleep_task() still applies.
+#define SLEEP_KEYS_UP_MS 250
+static bool     sleep_asked;
+static uint32_t sleep_keys_at; // last time a key was down since then
+
 static slider_t read_slider(void) {
     bool b9 = gpio_read_pin(B9), c14 = gpio_read_pin(C14);
     return b9 ? (c14 ? SLIDER_WIRELESS : SLIDER_WIRED) : c14 ? SLIDER_OFF : SLIDER_BETWEEN;
@@ -148,6 +154,7 @@ static slider_t read_slider(void) {
 static void set_mode(slider_t to) {
     clear_keyboard(); // let go of held keys on the old connection
     held_device = RADIO_NONE;
+    sleep_asked = false;
     slider      = to;
     connection_set_host_noeeprom(to == SLIDER_WIRELESS ? CONNECTION_HOST_BLUETOOTH : to == SLIDER_OFF ? CONNECTION_HOST_NONE : CONNECTION_HOST_USB);
     radio_select(to == SLIDER_WIRELESS ? saved_device : RADIO_NONE, false);
@@ -231,9 +238,14 @@ layer_state_t default_layer_state_set_kb(layer_state_t state) {
 
 bool process_record_kb(uint16_t keycode, keyrecord_t *record) {
     if (slider == SLIDER_WIRELESS && record->event.pressed) radio_key_pressed();
+    if (record->event.pressed) { // any other key takes SLEEP_NOW back; ignored when wired
+        sleep_asked   = keycode == SLEEP_NOW && slider == SLIDER_WIRELESS;
+        sleep_keys_at = timer_read32();
+    }
     if (!process_record_user(keycode, record)) return false;
     if (!touch_process_record(keycode, record->event.pressed)) return false;
     if (!settings_process_record(keycode, record)) return false;
+    if (keycode == SLEEP_NOW) return false;
     // The slider decides between USB and wireless; QMK's own output keys would override it.
     if (IS_CONNECTION_KEYCODE(keycode)) return false;
     if (keycode == LIGHT_NEXT || keycode == LIGHT_PREV) {
@@ -316,7 +328,7 @@ static uint8_t battery_level(void) {
 // plugging it in always brings it back. USB is left alone, as in the lights build
 // (stock doesn't stop it either); while asleep its interrupt can't wake the chip.
 // Every wake restarts the chip. Three reasons, as stock (docs/SLEEP.md):
-//   idle:        60 s without a key. Then the 60 s start again after the restart.
+//   idle:        60 s without a key, or SLEEP_NOW. Then the 60 s start again after the restart.
 //   low battery: <= 3 % and 10 s without a key; the radio is told "use USB" first,
 //                and keys can't wake it. A restart that wasn't the cable goes back
 //                after 10 s, with the level remembered; nothing faster.
@@ -351,6 +363,17 @@ static void sleep_task(bool idle) {
     awake_since = timer_read32();
 }
 
+// The shortcut's own keys must be up first: their releases still have to reach the
+// computer (the raw matrix is ahead of the debounced one), and a bouncing switch would
+// wake it again at once.
+static bool sleep_now_due(void) {
+    if (!sleep_asked) return false;
+    for (uint8_t r = 0; r < MATRIX_ROWS; r++) {
+        if (raw_matrix[r] || matrix_get_row(r)) sleep_keys_at = timer_read32();
+    }
+    return timer_elapsed32(sleep_keys_at) >= SLEEP_KEYS_UP_MS;
+}
+
 void housekeeping_task_kb(void) {
     main_loop_started = STARTED;
     test_battery_task();
@@ -368,7 +391,7 @@ void housekeeping_task_kb(void) {
     // Two times, both 60 s unless the owner typed others (settings.c): `idle` asks for
     // sleep, `dark` only switches the lights off, and never keeps them on past `idle`.
     uint32_t quiet = slider == SLIDER_WIRELESS ? last_input_activity_elapsed() : 0;
-    bool     idle  = slider == SLIDER_WIRELESS && quiet >= settings_sleep_ms();
+    bool     idle  = slider == SLIDER_WIRELESS && (quiet >= settings_sleep_ms() || sleep_now_due());
     bool     dark  = idle || (settings_light_ms() && quiet >= settings_light_ms());
     radio_set_idle(idle);
     touch_task();

@@ -4,7 +4,7 @@ One source, four boards. The shared code is at the top of `vial/keyboards/lofree
 
 | Variant | Board | Stock USB ID | Matrix | Status |
 |---|---|---|---|---|
-| `mac_100` | 100 keys, Mac layout (OE926) | `388d:0027` | 6 × 18 | **Tested on one keyboard** (the build below, 2026-12-16; what was checked: the README's status table) |
+| `mac_100` | 100 keys, Mac layout (OE926) | `388d:0027` | 6 × 18 | **Tested on one keyboard** (the `v0.2.0` build, 2026-12-18, and `v0.1.0` before it; what was checked: the README's status table) |
 | `win_100` | 100 keys, Windows layout | `388d:0003` | 6 × 18 | Built. Never on a keyboard |
 | `win_84` | 84 keys, Windows layout | `388d:0002` | 6 × 15 | Built. Never on a keyboard |
 | `win_68` | 68 keys, Windows layout | `388d:0001` | 5 × 15 | Built. Never on a keyboard |
@@ -13,30 +13,39 @@ One source, four boards. The shared code is at the top of `vial/keyboards/lofree
 
 ## Builds
 
-What `./build.sh <variant>` gives from the current source with Arm GNU Toolchain 15.3.Rel2 (`TOUCH_MODE=3`, keymap `vial`). The `mac_100` image is the one tested on a keyboard. **The three `win_*` images have not been on any keyboard**; their hashes are here so that two people can tell whether they built the same thing.
+What `./build.sh <variant>` gives from the current source with Arm GNU Toolchain 15.3.Rel2 (`TOUCH_MODE=3`, keymap `vial`). The `mac_100` image is the one tested on a keyboard, released as `v0.2.0`. **The three `win_*` images have not been on any keyboard.** The hashes are here so that two people can tell whether they built the same thing.
 
 | Variant | Size | Left below 64 KiB | SHA-256 |
 |---|---|---|---|
-| `mac_100` | 63,744 | 1,792 | `ea482343e1dabedf9b74dfcb27eeef9071de9ff20a7cecffc3512609e0deaa5b` |
-| `win_100` | 64,000 | 1,536 | `05334a7ffd0307c5cfa1e5c9c136c74e7279d5a9f2fc02f4a007e0124d4a500f` |
-| `win_84` | 63,488 | 2,048 | `28cdac5af76f4fe8be3ea504659215bad340c29d85c88b3b9f6455bd286863cc` |
-| `win_68` | 63,488 | 2,048 | `4d753ca2d8ad80f0a2ca724c3025dcc19eed843ebb7793c0f9a53f8014c3459a` |
+| `mac_100` | 64,000 | 1,536 | `caed9fa4d0c0defe274d0991e8d66e273b63ab39408b43d2e5d0750ff16bd78c` |
+| `win_100` | 64,000 | 1,536 | `ef81bd0383fecef059156c76eed3852b35064566739909a0f6e6f9966531d3fc` |
+| `win_84` | 63,744 | 1,792 | `533834ed7da7c5b1c027e0872399bdfec1c0e128a3c069ac7671c559217bb27b` |
+| `win_68` | 63,488 | 2,048 | `4c3443b3a2bc7b19aacb8b2d3938a65eea3ca232060c7c5a7552d9d01f3eb07c` |
 
 Update the row whenever a variant's source changes, and add a hash to `KNOWN_IMAGES` in `flow2.py` only after that image was confirmed on a keyboard.
 
-### Compared with the builds before
+### The "Sleep now" key, compared with v0.1.0
 
-The current builds are tied back to earlier ones in three steps, each checked by itself. The start of the chain, `32cd9788…`, is the image the tested keyboard was running until 2026-12-16 (found by dumping it before the flash); the end of it, the current `mac_100` build, was flashed and tested that day.
+On all four variants, against the same variant's `v0.1.0` build: two DIFFERS on the DFU-critical list, both intended, everything else identical or address-only (`deep_sleep`, `sleep_stop` and every DFU route included).
+
+- `process_record_kb`: a key press sets or clears the request (a flag and a time), and the function returns `false` for the new keycode. `QK_BOOT` passes as before.
+- `housekeeping_task_kb`: the idle condition is also true when the request is due. That check is one pass over the rows and never waits. The compiler also moved some code around it.
+
+`tools/emulate_vial.py` passes on `mac_100`.
+
+### The v0.1.0 builds, compared with the builds before
+
+The `v0.1.0` builds are tied back to earlier ones in three steps, each checked by itself. The start of the chain, `32cd9788…`, is the image the tested keyboard was running until 2026-12-16 (found by dumping it before the flash); the end of it, the `v0.1.0` `mac_100` build, was flashed and tested that day.
 
 1. **The split into variants** (next section): the build before it, `32cd9788…`, against the first builds from the split source.
 2. **Source fixes without a change for the Mac board** (comments, licence lines, the Bluetooth name and USB ID sent to the radio taken from each variant, the `default` keymap made to build). Each variant was built with its previous `BUILD_ID` forced and compared byte for byte with its previous image: `mac_100` **identical**; `win_100` one byte (the product ID sent to a 2.4 GHz dongle, `27` → `03`); `win_84` and `win_68` differ in `radio_select` (8 bytes longer: the 15-character name) and the name itself, every function on the DFU-critical list identical or address-only.
 3. **The time limit on the cable wait.** Against step 2's builds, on all four: one DIFFERS, `bootloader_jump` (the loop counts down from 400,000,000 as well as up to 100,000, and leaves for `dfu_now` on either); 7 identical, 16 address-only.
 
-So against `32cd9788…` the current `mac_100` build has exactly one DIFFERS, `bootloader_jump`, and the Windows boards have that one on top of those in the table below.
+So against `32cd9788…` the `v0.1.0` `mac_100` build has exactly one DIFFERS, `bootloader_jump`, and the Windows boards have that one on top of those in the table below.
 
 ### Compared with the build before the split
 
-The figures in this section are those of the first builds from the split source (`mac_100` `b387a2dd…`), not of the current ones. `tools/compare_images.py`, old = the single-folder source's build (`32cd9788…cad2`, newer than the `93df542d…` image of the 2026-12-15 tests; it ran on the tested keyboard until 2026-12-16), DFU-critical list (24 functions):
+The figures in this section are those of the first builds from the split source (`mac_100` `b387a2dd…`), not of later ones. `tools/compare_images.py`, old = the single-folder source's build (`32cd9788…cad2`, newer than the `93df542d…` image of the 2026-12-15 tests; it ran on the tested keyboard until 2026-12-16), DFU-critical list (24 functions):
 
 | Variant | Result |
 |---|---|

@@ -8,14 +8,16 @@ It is a from-source keyboard port, not a fork of Vial: the keyboard's folder is 
 
 ## Status
 
-Tested image: what `./build.sh mac_100` gives from this source with Arm GNU Toolchain 15.3.Rel2: 63,744 bytes, SHA-256 `ea482343e1dabedf9b74dfcb27eeef9071de9ff20a7cecffc3512609e0deaa5b`, flashed on the Mac-layout 100-key board on 2026-12-16. With this image, that day: every key, both DFU shortcuts, Esc held at start, the time limit on the cable wait, Vial (found, unlocked), touch bar slides (volume, Fn: brightness), backlight keys and Caps Lock light, Bluetooth 1 after the settings were erased, idle sleep after 60 s woken by Space, and the status page (black box: one sleep, no hang, no fault; touch bar: no bad frames). The rest of the first row (2.4 GHz, Bluetooth pairing and 2–3, low-battery sleep, the touch bar's tap and on/off key, the battery and radio lights) was confirmed the day before with an earlier build (`93df542d…`, not kept) and **not gone through again** with this image; that code is unchanged since. The three Windows-layout images have not been on any keyboard.
+**Tested image: [v0.2.0](https://github.com/eric435/lofree-flow2-vial/releases/tag/v0.2.0)**, what `./build.sh mac_100` gives from this source with Arm GNU Toolchain 15.3.Rel2: 64,000 bytes, SHA-256 `caed9fa4d0c0defe274d0991e8d66e273b63ab39408b43d2e5d0750ff16bd78c`. The owner flashed and tested it on the Mac-layout 100-key board on 2026-12-18; which checks were gone through again was not written down. It is v0.1.0 plus the "Sleep now" key ([what changed](docs/VARIANTS.md#the-sleep-now-key-compared-with-v010)).
 
-The tested image and its `.elf` (the baseline for `tools/compare_images.py`) are attached to the project's releases as `flow2_mac_100_touch3_vial.bin` and `.elf`, with a `SHA256SUMS` file, for anyone whose toolchain gives other bytes. A built image is distributed under GPL-3.0 ([Licence](#licence)); its source is this repository at the release's tag.
+The image before it, with a record of each check: what `./build.sh mac_100` gives from the source at the tag [v0.1.0](https://github.com/eric435/lofree-flow2-vial/releases/tag/v0.1.0) with Arm GNU Toolchain 15.3.Rel2: 63,744 bytes, SHA-256 `ea482343e1dabedf9b74dfcb27eeef9071de9ff20a7cecffc3512609e0deaa5b`, flashed on the Mac-layout 100-key board on 2026-12-16. With this image, that day: every key, both DFU shortcuts, Esc held at start, the time limit on the cable wait, Vial (found, unlocked), touch bar slides (volume, Fn: brightness), backlight keys and Caps Lock light, Bluetooth 1 after the settings were erased, idle sleep after 60 s woken by Space, and the status page (black box: one sleep, no hang, no fault; touch bar: no bad frames). The rest of the first row (2.4 GHz, Bluetooth pairing and 2–3, low-battery sleep, the touch bar's tap and on/off key, the battery and radio lights) was confirmed the day before with an earlier build (`93df542d…`, not kept) and **not gone through again** with this image; that code is unchanged since. The three Windows-layout images have not been on any keyboard.
+
+Each tested image and its `.elf` (the baseline for `tools/compare_images.py`) are attached to the project's releases as `flow2_mac_100_touch3_vial.bin` and `.elf`, with a `SHA256SUMS` file, for anyone whose toolchain gives other bytes. A built image is distributed under GPL-3.0 ([Licence](#licence)); its source is this repository at the release's tag.
 
 | | |
 |---|---|
 | **Confirmed on the keyboard** (2026-12-15 and -16) | All 100 keys. Vial remapping over USB. Bluetooth 1–3 (pairing included) and 2.4 GHz through the radio module. Key backlight, Caps/Num Lock, battery and radio lights. Both DFU shortcuts (Fn + Left Shift + Esc, and Esc + Left Shift held 2 s) with the cable in. On wireless without the cable a shortcut waits for the cable with the radio light on, and after 1 min 34 s enters DFU mode anyway, which shows up when the cable goes in and the slider to wired. Esc held while plugging the cable in (slider on wired) enters DFU mode. Idle deep sleep after 60 s on wireless, woken by a key. Low-battery sleep (≤ 3 % and 10 s idle; tested with the test switch), woken by the cable. Touch bar: slides as a Vial knob, tap as a key, on/off key. Fn + Left Shift + Backspace erases the stored settings. Fn + Left / Right changes the backlight mode |
-| **Built, not yet confirmed** | Added after the 2026-12-15 tests and not tried on the keyboard since: stock's remaining shortcuts (F4 Cmd + Space, Fn + Del lock screen, Fn + H F11, Fn + Space touch bar on/off, Fn + Tab swapping F keys and media keys, Fn + Left Shift + 2 radio command 62), and the Vial keys "Light time" and "Sleep time" (press, type seconds, Enter; three backlight flashes = saved). Pairing-timeout sleep. A touch on the bar postponing idle sleep. Pairing a new 2.4 GHz dongle. Vial macros, tap dance, combos, key overrides and QMK settings, each on its own. DFU routes 4 and 5 (hang timer, CPU fault): tested in the emulator only |
+| **Built, not yet confirmed** | Added after the 2026-12-15 tests and not tried on the keyboard since: stock's remaining shortcuts (F4 Cmd + Space, Fn + Del lock screen, Fn + H F11, Fn + Space touch bar on/off, Fn + Tab swapping F keys and media keys, Fn + Left Shift + 2 radio command 62), and the Vial keys "Light time" and "Sleep time" (press, type seconds, Enter; three backlight flashes = saved). The Vial key "Sleep now" (new in v0.2.0; on no key until you assign it). Pairing-timeout sleep. A touch on the bar postponing idle sleep. Pairing a new 2.4 GHz dongle. Vial macros, tap dance, combos, key overrides and QMK settings, each on its own. DFU routes 4 and 5 (hang timer, CPU fault): tested in the emulator only |
 | **Built, never on a keyboard** | The three Windows-layout variants `win_100`, `win_84`, `win_68` (matrix and keymap read from Lofree's v14 update images) |
 | **Not done** | Sleep current and battery life. Stock's 10 s reconnect-timeout sleep. Modifier touch layers (Ctrl/Option/Cmd + slide). Bringing over a stock VIA keymap. Vial over the 2.4 GHz dongle (use the cable) |
 
@@ -34,7 +36,21 @@ The tested image and its `.elf` (the baseline for `tools/compare_images.py`) are
 
 Westberry WB32FQ95 (Cortex-M3, 72 MHz) with its DFU bootloader in mask ROM; a 6 × 18 key matrix (6 × 15 on the 84-key board, 5 × 15 on the 68-key one); a Freqchip FR8003A radio module on UART3 that does both Bluetooth and 2.4 GHz; a separate touch bar chip on UART1; settings on an SPI flash chip; a three-way slider (wired / wireless / off). Details: [docs/HARDWARE.md](docs/HARDWARE.md).
 
-## Quick start
+## Install without building
+
+For the **Mac-layout 100-key board**, the only one tested. One tool to install, one command to run:
+
+```bash
+brew install wb32-dfu-updater_cli
+```
+
+```bash
+python3 flow2.py install
+```
+
+It downloads the tested image and checks its hash, checks that the keyboard is the right one, backs up Lofree's firmware to `firmware/stock/`, and asks before each write. **Read [docs/INSTALL.md](docs/INSTALL.md) first:** it has the steps, the checks to do afterwards and the way back.
+
+## Quick start: build it yourself
 
 macOS commands. **Only macOS has been used.** Linux should work with the same tools, but needs more than a package manager gives you; Windows has not been tried (the scripts are POSIX `sh`). See [docs/BUILDING.md](docs/BUILDING.md#linux-and-windows).
 
@@ -68,6 +84,8 @@ It reads the flash twice, compares, and identifies it. Continue if it says `KNOW
 ```
 
 Use the variant that `backup` named. Compare the hash it prints with the one for your variant in [docs/VARIANTS.md](docs/VARIANTS.md). A different hash means a different source or toolchain: see [docs/BUILDING.md](docs/BUILDING.md) before you flash it.
+
+The `mac_100` hash there is the tested image's, v0.2.0. If the source has changed since, build from the tag instead (`git checkout v0.2.0`) or take the image from the release.
 
 **5. Prove the write path** with your own stock firmware (DFU mode again):
 
@@ -123,6 +141,7 @@ The keys below are the Mac 100-key board's. The Windows-layout boards follow the
 
 | | |
 |---|---|
+| [docs/INSTALL.md](docs/INSTALL.md) | Install the tested image without building (Mac 100-key board) |
 | [docs/VARIANTS.md](docs/VARIANTS.md) | The four boards, what is tested on which, adding a board |
 | [docs/TESTING.md](docs/TESTING.md) | For testers of any Flow 2: what to run, check and report |
 | [docs/HARDWARE.md](docs/HARDWARE.md) | Chip, pins, matrix, slider, power, lights |
@@ -144,12 +163,13 @@ The keys below are the Mac 100-key board's. The Windows-layout boards follow the
 | `vial/keyboards/lofree/flow2/` | The keyboard: shared QMK/Vial source, and one folder per variant (`mac_100`, `win_100`, `win_84`, `win_68`) |
 | `tools/gen_variant.py` | Make a variant's folder (matrix, keymap) from a stock image |
 | `setup.sh`, `build.sh` | Fetch vial-qmk at the tested commit; build the image |
-| `flow2.py` | Back up, identify, flash and restore, with readback |
+| `flow2.py` | Install the released image; back up, identify, flash and restore, with readback |
 | `tools/radio_status.html` | Status page over USB (WebHID) |
 | `tools/compare_images.py` | Static comparison of two builds, function by function |
 | `tools/compare_fork.py` | Check that the vial-qmk fork's copy of the keyboard source matches this one |
 | `tools/emulate_vial.py` | 15-second boot, key and DFU-route check in an emulator |
 | `firmware/` | Your dumps and builds; git ignores it |
+| `personal/` | Your own files (cheat sheets, saved layouts); git ignores it |
 
 **Related work:** a separate project patches the *stock* firmware in place (a per-key debounce, a fix for a doubled first letter, the touch bar as VIA keys) for people who want to keep Lofree's firmware. None of that is needed here: this port uses QMK's own per-key debounce (`asym_eager_defer_pk`, 5 ms) and a 30 µs column delay.
 

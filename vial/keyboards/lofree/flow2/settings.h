@@ -12,6 +12,7 @@ enum flow2_setting_keycodes {
     LIGHT_TIME,               // then digits and Enter: seconds without a key until the backlight goes off (0 = stays on)
     SLEEP_TIME,               // then digits and Enter: seconds without a key until deep sleep
     FORCE_PAIR,               // stock's Fn + Left Shift + 2 (0x7E11): radio command 62; held 3 s, also pairs Bluetooth 2
+    SLEEP_NOW,                // deep sleep as soon as every key is up, on battery in wireless mode (flow2.c)
 };
 
 #define TIME_DEFAULT_S 60  // both, as stock

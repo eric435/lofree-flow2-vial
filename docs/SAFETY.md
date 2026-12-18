@@ -16,7 +16,7 @@ A flash write can't damage the DFU bootloader: it is in mask ROM. The keyboard *
 - `rescue` notes the cause in the black box. Before the main loop's first pass it goes straight to `dfu_now`. After it: with the cable in, `bootloader_jump`; without, a plain restart (DFU mode couldn't be seen anyway).
 - **DFU mode is only visible with the cable in and the slider on wired.**
 
-"Confirmed" means: on the Mac 100-key board, with the image `ea482343…` that `./build.sh mac_100` gives from this source (2026-12-16). Routes 1 and 2 with the cable in, route 3 from a power cut (slider on wired, cable out, Esc held while plugging in), and routes 1 and 2 on wireless without the cable up to and including the time limit.
+"Confirmed" means: on the Mac 100-key board, with the image `ea482343…` that `./build.sh mac_100` gives from the source at tag `v0.1.0` (2026-12-16). In v0.2.0, the image tested since, the code of all these routes is identical or address-only. Routes 1 and 2 with the cable in, route 3 from a power cut (slider on wired, cable out, Esc held while plugging in), and routes 1 and 2 on wireless without the cable up to and including the time limit.
 
 ### What every route depends on
 
@@ -41,7 +41,7 @@ A new image is proposed for flashing only when:
 
 The DFU-critical list (`DFU_CRITICAL` in the script): `bootloader_jump`, `rescue`, `bootmagic_should_reset`, `bootmagic_scan`, `bootmagic`, `hang_check`, `HardFault_Handler`, `blackbox_note`, `blackbox_init`, `matrix_scan_kb`, `process_record_kb`, `process_record_quantum`, `process_record_quantum_helper`, `reset_keyboard`, `mcu_reset`, `enter_bootloader_mode_if_requested`, `shutdown_kb`, `keyboard_pre_init_kb`, `keyboard_post_init_kb`, `deep_sleep`, `sleep_stop`, `housekeeping_task_kb`, `shutdown_quantum`, `radio_release_now`.
 
-**The baseline.** The image proven on the keyboard is the `mac_100` build of this source (`ea482343…`); building it again with the same toolchain gives the same `.elf`. It was itself compared with the image the keyboard ran before it (`32cd9788…`): one DIFFERS, `bootloader_jump`, read and then tested ([VARIANTS.md](VARIANTS.md#compared-with-the-builds-before)). The Windows-layout images have no hardware-proven baseline of their own board.
+**The baseline.** The image proven on the keyboard is the `mac_100` build of tag `v0.2.0` (`caed9fa4…`); building it again with the same toolchain gives the same `.elf`. It was compared with v0.1.0 (`ea482343…`): two DIFFERS, both for the "Sleep now" key ([VARIANTS.md](VARIANTS.md#the-sleep-now-key-compared-with-v010)). v0.1.0 was itself compared with the image the keyboard ran before it (`32cd9788…`): one DIFFERS, `bootloader_jump`, read and then tested ([VARIANTS.md](VARIANTS.md#the-v010-builds-compared-with-the-builds-before)). The Windows-layout images have no hardware-proven baseline of their own board.
 
 **Why static:** the emulators can't model what actually failed on this chip. Three sleep builds passed a long sleep emulator and failed on the keyboard; the emulator steps over `wfi` and has no STOP mode. A comparison against a hardware-proven image answers the question that matters (did any DFU path change?) in a second, and a *DIFFERS* points at exactly the lines to review.
 

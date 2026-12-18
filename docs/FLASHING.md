@@ -2,6 +2,8 @@
 
 How to back up, write and restore the Flow 2's firmware, check the result, and recover when something goes wrong.
 
+**Mac 100-key board, and you only want the tested image?** `python3 flow2.py install` does the steps below in one go: [INSTALL.md](INSTALL.md).
+
 ## Words
 
 | Word | Meaning |
@@ -107,7 +109,7 @@ python3 flow2.py restore --stock firmware/stock/flow2_full.bin
 
 ## 4. Flash
 
-Build first ([BUILDING.md](BUILDING.md)) and check the hash. Only the `mac_100` image with the hash in the README's status table has been on a keyboard; for any other hash `flow2.py` says `not a known image (untested)`. Then, in DFU mode:
+Build first ([BUILDING.md](BUILDING.md)) and check the hash. Only the `mac_100` images with the hashes in the README's status section have been on a keyboard; for any other hash `flow2.py` says `not a known image (untested)`. Then, in DFU mode:
 
 ```bash
 python3 flow2.py flash firmware/builds/flow2_mac_100_touch3_vial.bin --stock firmware/stock/flow2_full.bin
@@ -178,7 +180,7 @@ It writes stock's code back: the first 64 KiB, which cover all of this image (mo
 wb32-dfu-updater_cli --list
 wb32-dfu-updater_cli --upload dump.bin --upload-size 262144
 wb32-dfu-updater_cli --dfuse-address 0x08000000 --download image.bin
-wb32-dfu-updater_cli --upload readback.bin --upload-size 63744     # the image's size in bytes
+wb32-dfu-updater_cli --upload readback.bin --upload-size 64000     # the image's size in bytes
 shasum -a 256 readback.bin image.bin
 wb32-dfu-updater_cli --reset
 ```

@@ -49,7 +49,7 @@ const lines = v => {
   const note = set.length > 1 ? ` — ${set.length} armed lines pending together; which came first isn't known` : '';
   return `${set.map(i => LINE[i]).join(', ')} (${hex(v)})${note}${extra}`;
 };
-const REASON = ['has not slept since power-on', 'idle (no key for the sleep time, 60 s by default)', 'low battery', 'pairing timeout'];
+const REASON = ['has not slept since power-on', 'idle (no key for the sleep time, 60 s by default, or the Sleep now key)', 'low battery', 'pairing timeout'];
 const irqs = (lo, hi) => [...Array(64).keys()].filter(i => (i < 32 ? lo : hi) >>> (i % 32) & 1).join(', ') || 'none';
 const WHY = ['did not restart itself (or no record: power was cut)', 'hang: main loop stopped for 10 s', 'crash (CPU fault)', 'crystal or PLL did not start after a sleep', 'cycle counter did not start after a sleep', 'woke from sleep (every wake restarts)'];
 const AT = ['awake, never tried to sleep', 'getting ready (arming)', 'wake lines armed', 'gave up: something was active', 'interrupts off, slow clock', 'asleep (at the sleep instruction)', 'woken'];
