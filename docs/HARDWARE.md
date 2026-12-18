@@ -2,7 +2,7 @@
 
 The full-size Lofree Flow 2 (100 keys, model OE926). Pins and behaviour were read from the stock firmware (first-64-KiB SHA-256 `3075b0fa…e39e9`; addresses in [STOCK-NOTES.md](STOCK-NOTES.md)) and checked on one keyboard. Nothing here comes from a schematic: the board has not been opened.
 
-**The pins below are the Mac 100-key board's.** The Windows-layout boards were read from Lofree's v14 update images and never run ([VARIANTS.md](VARIANTS.md)): `win_100` has the same matrix pins and USB `388d:0003`; `win_84` has the first 15 columns only (C0 to B15) and `388d:0002`; `win_68` has those 15 columns, the rows A1–A4 and C13 (5 rows, no A0) and `388d:0001`. Everything else (slider, cable line, radio, touch bar, lights, SPI flash) is assumed to be the same on all four.
+**The pins below are the Mac 100-key board's.** The Mac 84-key board (`388d:0028`) is assumed to have `win_84`'s pins; nobody has read them ([VARIANTS.md](VARIANTS.md#the-mac-84-key-board-predicted)). The Windows-layout boards were read from Lofree's v14 update images and never run ([VARIANTS.md](VARIANTS.md)): `win_100` has the same matrix pins and USB `388d:0003`; `win_84` has the first 15 columns only (C0 to B15) and `388d:0002`; `win_68` has those 15 columns, the rows A1–A4 and C13 (5 rows, no A0) and `388d:0001`. Everything else (slider, cable line, radio, touch bar, lights, SPI flash) is assumed to be the same on all five.
 
 ## Chips
 
@@ -33,7 +33,7 @@ The full-size Lofree Flow 2 (100 keys, model OE926). Pins and behaviour were rea
 | Radio light | B7 | |
 | Caps Lock, Num Lock lights | B8, C9 | |
 
-**Matrix:** 6 rows × 18 columns (6 × 15 on the 84-key board, 5 × 15 on the 68-key one). The bottom row's column 7, (5,7) or (4,7) on the 68-key board, has no switch; this build uses it for the touch bar tap. After each column the firmware waits 30 µs (`MATRIX_IO_DELAY`, QMK's default) for the line to rise through its weak pull-up; stock waited 2 µs, which allowed one-scan misreads. Debounce is QMK's per-key `asym_eager_defer_pk`, 5 ms.
+**Matrix:** 6 rows × 18 columns (6 × 15 on the 84-key boards, 5 × 15 on the 68-key one). The bottom row's column 7, (5,7) or (4,7) on the 68-key board, has no switch; this build uses it for the touch bar tap. After each column the firmware waits 30 µs (`MATRIX_IO_DELAY`, QMK's default) for the line to rise through its weak pull-up; stock waited 2 µs, which allowed one-scan misreads. Debounce is QMK's per-key `asym_eager_defer_pk`, 5 ms.
 
 **Settings:** stock keeps its settings in the first 64 KiB block of the SPI flash. This build keeps Vial's (8 KiB wear-levelling area) in the second block, so stock's settings should survive a trip to Vial and back. That assumes a chip of at least 128 KiB; stock's code assumes 512 KiB, but its ID has not been read.
 

@@ -1,10 +1,11 @@
 # Variants
 
-One source, four boards. The shared code is at the top of `vial/keyboards/lofree/flow2/`; each variant's folder holds only its matrix, layout and keymaps, and for the Windows boards a small `config.h`.
+One source, five boards. The shared code is at the top of `vial/keyboards/lofree/flow2/`; each variant's folder holds only its matrix, layout and keymaps, and for the Windows boards a small `config.h`.
 
 | Variant | Board | Stock USB ID | Matrix | Status |
 |---|---|---|---|---|
 | `mac_100` | 100 keys, Mac layout (OE926) | `388d:0027` | 6 × 18 | **Tested on one keyboard** (the `v0.2.0` build, 2026-12-18, and `v0.1.0` before it; what was checked: the README's status table) |
+| `mac_84` | 84 keys, Mac layout (OE927) | `388d:0028` | 6 × 15 | **Predicted**, built. Never on a keyboard, and no firmware image of this board has been seen ([how it was predicted](#the-mac-84-key-board-predicted)) |
 | `win_100` | 100 keys, Windows layout | `388d:0003` | 6 × 18 | Built. Never on a keyboard |
 | `win_84` | 84 keys, Windows layout | `388d:0002` | 6 × 15 | Built. Never on a keyboard |
 | `win_68` | 68 keys, Windows layout | `388d:0001` | 5 × 15 | Built. Never on a keyboard |
@@ -13,11 +14,12 @@ One source, four boards. The shared code is at the top of `vial/keyboards/lofree
 
 ## Builds
 
-What `./build.sh <variant>` gives from the current source with Arm GNU Toolchain 15.3.Rel2 (`TOUCH_MODE=3`, keymap `vial`). The `mac_100` image is the one tested on a keyboard, released as `v0.2.0`. **The three `win_*` images have not been on any keyboard.** The hashes are here so that two people can tell whether they built the same thing.
+What `./build.sh <variant>` gives from the current source with Arm GNU Toolchain 15.3.Rel2 (`TOUCH_MODE=3`, keymap `vial`). The `mac_100` image is the one tested on a keyboard, released as `v0.2.0`. **`mac_84` and the three `win_*` images have not been on any keyboard.** The hashes are here so that two people can tell whether they built the same thing.
 
 | Variant | Size | Left below 64 KiB | SHA-256 |
 |---|---|---|---|
 | `mac_100` | 64,000 | 1,536 | `caed9fa4d0c0defe274d0991e8d66e273b63ab39408b43d2e5d0750ff16bd78c` |
+| `mac_84` | 63,744 | 1,792 | `b6f1db9dbb01f59d43f06c20985a32da93789beff8a8282fd4512f75697125d5` |
 | `win_100` | 64,000 | 1,536 | `ef81bd0383fecef059156c76eed3852b35064566739909a0f6e6f9966531d3fc` |
 | `win_84` | 63,744 | 1,792 | `533834ed7da7c5b1c027e0872399bdfec1c0e128a3c069ac7671c559217bb27b` |
 | `win_68` | 63,488 | 2,048 | `4c3443b3a2bc7b19aacb8b2d3938a65eea3ca232060c7c5a7552d9d01f3eb07c` |
@@ -26,12 +28,12 @@ Update the row whenever a variant's source changes, and add a hash to `KNOWN_IMA
 
 ### The "Sleep now" key, compared with v0.1.0
 
-On all four variants, against the same variant's `v0.1.0` build: two DIFFERS on the DFU-critical list, both intended, everything else identical or address-only (`deep_sleep`, `sleep_stop` and every DFU route included).
+On the four variants there were then (all but `mac_84`), against the same variant's `v0.1.0` build: two DIFFERS on the DFU-critical list, both intended, everything else identical or address-only (`deep_sleep`, `sleep_stop` and every DFU route included).
 
 - `process_record_kb`: a key press sets or clears the request (a flag and a time), and the function returns `false` for the new keycode. `QK_BOOT` passes as before.
 - `housekeeping_task_kb`: the idle condition is also true when the request is due. That check is one pass over the rows and never waits. The compiler also moved some code around it.
 
-`tools/emulate_vial.py` passes on all four variants, against each board's own stock: every compared key on the Mac and Windows layers, and every route into DFU mode.
+`tools/emulate_vial.py` passes on those four, against each board's own stock: every compared key on the Mac and Windows layers, and every route into DFU mode.
 
 ### The v0.1.0 builds, compared with the builds before
 
@@ -58,15 +60,38 @@ In all four `deep_sleep` has one caller (`housekeeping_task_kb`), and the only `
 
 `tools/emulate_vial.py` ran on `mac_100` only at that time, and passed.
 
+## The Mac 84-key board: predicted
+
+Nobody has sent a firmware image of this board, so `mac_84` is put together from other sources.
+
+| What | From | How sure |
+|---|---|---|
+| USB ID `388d:0028`, 6 × 15 matrix, where each key sits, the factory keymap | Two owners who read their keyboards over VIA and published it: [bcalik](https://github.com/bcalik/lofree-flow2-mac-agent) and [fsrmqi](https://github.com/fsrmqi/luofei-vivify) | Read from the real board. The base layer is the same on both; a few codes on the Fn layers differ, so there are at least two stock versions |
+| Key sizes | Lofree's VIA file for this board, in bcalik's repository | Lofree's own |
+| Matrix pins: those of `win_84` | The 100-key boards have the same pins in both layouts. [samkey84](https://github.com/sameid/samkey84) traced the same pins on an 84-key board | **Assumed** |
+| Cable line, slider, radio, touch bar, lights, SPI flash, Bluetooth name `Flow2-84@Lofree` | The other boards | **Assumed** |
+| Lofree's own keycodes (lock screen, F4, Fn + Tab and so on) | What the key does on the Mac 100-key board. The code numbers differ between stock versions, so `V14_KEYS` in `tools/gen_variant.py` doesn't apply | Likely |
+| The screenshot key left of Delete: Shift + Cmd + 4, with Fn Shift + Cmd + 3 | Nothing: stock's codes `0x7E0D` and `0x7E0E` aren't traced | **A guess** |
+
+**What `flow2.py` checks before it writes this image.** The owner's dump must have these matrix pins, this USB ID **and** the factory base layer that both owners read (`PREDICTED` in `flow2.py`). The third check is only for this board: it shows that every key, those of the DFU shortcuts included, sits where the build expects it. If anything differs, nothing is written. It can't check the other assumed hardware ([FLASHING.md](FLASHING.md#what-the-board-check-covers)).
+
+**QMK Toolbox checks none of this.** The `.hex` file is only for a board whose dump `flow2.py` has already matched.
+
+**Static comparison** (24 functions): against `win_84`, no DIFFERS (6 identical, 18 address-only). Against the tested `mac_100` `v0.2.0`, 3 DIFFERS, all from the 15 columns and the same as `win_84`'s: `matrix_scan_kb` and `housekeeping_task_kb` read 16-bit rows, `deep_sleep` loops over 15 columns.
+
+**Emulator:** `ALL PASS`, 78 base-layer keys and every route into DFU mode. With no real dump, the stock file was a stand-in: Lofree's v14 84-key image with fsrmqi's published keymap and this USB ID put in. So it shows that the build has the published keymap; it says nothing about the assumed pins.
+
+When a dump turns up: run `python3 tools/gen_variant.py --tables` on it, compare the pins and the keymap, look at the assumed hardware, and replace this section with what it says.
+
 ## What differs between the variants
 
 Everything else is the same code.
 
-| | `mac_100` | `win_*` |
+| | `mac_100` (and `mac_84`, except as noted) | `win_*` |
 |---|---|---|
-| Matrix pins, layout, USB product ID | its own | its own, read from Lofree's v14 image |
+| Matrix pins, layout, USB product ID | its own (`mac_84`: [predicted](#the-mac-84-key-board-predicted)) | its own, read from Lofree's v14 image |
 | Vial UID | its own (random) | its own (random, made by `tools/gen_variant.py`) |
-| Bluetooth name and 2.4 GHz USB ID told to the radio | `Flow2-100@Lofree`, `388d:0027` | as their stock: `Flow2-100@Lofree`, `Flow2-84@Lofree` or `Flow2-68@Lofree` (`FLOW2_BT_NAME`), and the board's own product ID |
+| Bluetooth name and 2.4 GHz USB ID told to the radio | `Flow2-100@Lofree`, `388d:0027` (`mac_84`: `Flow2-84@Lofree`, `388d:0028`) | as their stock: `Flow2-100@Lofree`, `Flow2-84@Lofree` or `Flow2-68@Lofree` (`FLOW2_BT_NAME`), and the board's own product ID |
 | Layers 2 and 3 | empty | Windows base and Fn layers (`FLOW2_WIN_LAYER 2`) |
 | F4 in the `FN_SWAP` table (`settings.c`) | Cmd + Space | "WWW search", as their stock (`FLOW2_F4`) |
 | Radio command `A7 81` | never sent | sent while the Windows base layer is in use (`radio_os()`) |
@@ -74,7 +99,7 @@ Everything else is the same code.
 Three things are derived from the matrix size instead of being set per variant, and `tools/gen_variant.py` refuses a board where they don't hold:
 
 - **The DFU hatch** reads Esc at (0,0) and Left Shift at column 0 of the row above the bottom one.
-- **The touch bar's tap** is the bottom row's column 7, which has no switch on any of the four.
+- **The touch bar's tap** is the bottom row's column 7, which has no switch on any of the five.
 - **Bootmagic** (Esc held while plugging in) reads (0,0).
 
 ## The Windows-layout keymap

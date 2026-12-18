@@ -61,7 +61,7 @@ No other upstream file is changed.
 
 ## USB identity
 
-The firmware uses Lofree's USB vendor ID `388d` and the stock product IDs (`0027`, `0003`, `0002`, `0001`), with the manufacturer string "Lofree" and device version 0.1.0. QMK asks community ports not to reuse a vendor's IDs. Here they are kept on purpose: `flow2.py` tells the boards apart by the product ID, in stock dumps and in this project's images alike. The cost: software that matches on the IDs (Lofree's own tools, a VIA definition for the stock keyboard) may take the keyboard for one running stock firmware. What those do with it has not been tried. Vial's serial number (`vial:f64c2b3c`) is what tells this firmware from stock.
+The firmware uses Lofree's USB vendor ID `388d` and the stock product IDs (`0027`, `0028`, `0003`, `0002`, `0001`), with the manufacturer string "Lofree" and device version 0.1.0. QMK asks community ports not to reuse a vendor's IDs. Here they are kept on purpose: `flow2.py` tells the boards apart by the product ID, in stock dumps and in this project's images alike. The cost: software that matches on the IDs (Lofree's own tools, a VIA definition for the stock keyboard) may take the keyboard for one running stock firmware. What those do with it has not been tried. Vial's serial number (`vial:f64c2b3c`) is what tells this firmware from stock.
 
 ## Building and flashing
 

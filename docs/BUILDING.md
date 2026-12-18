@@ -36,7 +36,7 @@ It fetches [vial-qmk](https://github.com/vial-kb/vial-qmk) at commit `dd43959ae5
 
 ```bash
 ./build.sh                      # mac_100, TOUCH_MODE=3, keymap vial
-./build.sh win_84               # another variant: mac_100, win_100, win_84, win_68
+./build.sh win_84               # another variant: mac_100, mac_84, win_100, win_84, win_68
 ./build.sh all                  # every variant
 TOUCH_MODE=1 ./build.sh         # touch bar listen-only stage
 ./build.sh mac_100 default      # the plain keymap, without Vial (builds; never on a keyboard)

@@ -6,8 +6,10 @@ Every write goes through the same checks:
   - the image fits in the 64 KiB that `restore` writes back,
   - the image is compared with your own stock dump, and every changed byte
     range is shown,
-  - the image must be built for the board the dump came from (mac_100, win_100,
-    win_84 or win_68: read from both, see `board()`),
+  - the image must be built for the board the dump came from (mac_100, mac_84,
+    win_100, win_84 or win_68: read from both, see `board()`),
+  - a board whose variant was predicted (mac_84) must also hold the factory keymap
+    it was predicted from,
   - the keyboard that is plugged in is read before the write and must be that
     board too (a dump from another keyboard is refused),
   - the vector table must stay valid,
@@ -79,9 +81,25 @@ KNOWN_STOCK_IMAGES = {
 _COLS15 = "C0 C1 C2 C3 A5 C4 C5 B0 B1 B10 B11 B12 B13 B14 B15"
 BOARDS = {
     "mac_100": (0x0027, _COLS15 + " C6 C7 A15", "A0 A1 A2 A3 A4 C13"),
+    "mac_84":  (0x0028, _COLS15, "A0 A1 A2 A3 A4 C13"),
     "win_100": (0x0003, _COLS15 + " C6 C7 A15", "A0 A1 A2 A3 A4 C13"),
     "win_84":  (0x0002, _COLS15, "A0 A1 A2 A3 A4 C13"),
     "win_68":  (0x0001, _COLS15, "A1 A2 A3 A4 C13"),
+}
+# No stock image of the Mac 84-key board has been seen. Its ID and keymap are from two
+# owners who read them over VIA; its pins are assumed to be win_84's. So a dump must
+# also hold this factory base layer, which is the same on both owners' boards (their Fn
+# layers differ: two stock versions). It says where in the matrix each key sits, the keys
+# of the DFU shortcuts included.
+PREDICTED = {
+    "mac_84": struct.pack(
+        "<90H",
+        0x29, 0xBE, 0xBD, 0x7E0B, 0x7E0F, 0x7803, 0x7804, 0xAC, 0xAE, 0xAB, 0xA8, 0xAA, 0xA9, 0x7E0D, 0x4C,
+        0x35, 0x1E, 0x1F, 0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x2D, 0x2E, 0x2A, 0x4A,
+        0x2B, 0x14, 0x1A, 0x08, 0x15, 0x17, 0x1C, 0x18, 0x0C, 0x12, 0x13, 0x2F, 0x30, 0x31, 0x4D,
+        0x39, 0x04, 0x16, 0x07, 0x09, 0x0A, 0x0B, 0x0D, 0x0E, 0x0F, 0x33, 0x34, 0x00, 0x28, 0x4B,
+        0xE1, 0x00, 0x1D, 0x1B, 0x06, 0x19, 0x05, 0x11, 0x10, 0x36, 0x37, 0x38, 0xE5, 0x52, 0x4E,
+        0x5221, 0xE0, 0xE2, 0xE3, 0x00, 0x00, 0x2C, 0x00, 0x00, 0xE7, 0xE6, 0xE4, 0x50, 0x51, 0x4F),
 }
 # Only mac_100 has been on a keyboard. Say so wherever another one is named.
 BOARDS_TESTED = {"mac_100"}
@@ -107,6 +125,11 @@ def board(data: bytes) -> str | None:
     found = [name for name, (pid, cols, rows) in BOARDS.items()
              if pid in pids and _pin_words(cols + " " + rows) in data[:CODE_SIZE]]
     return found[0] if len(found) == 1 else None
+
+
+def as_predicted(stock: bytes, variant: str) -> bool:
+    """Whether a stock dump holds the keymap a predicted variant was made from."""
+    return variant not in PREDICTED or PREDICTED[variant] in stock[:CODE_SIZE]
 
 
 # Every Vial firmware has this USB serial number (UTF-16, as in the string descriptor);
@@ -276,6 +299,15 @@ def report(path: Path) -> bytes:
                 "this firmware back, not Lofree's. Keep the dump you made before your first flash.")
     elif sha(first) == KNOWN_STOCK:
         print("Next: build the Vial image (docs/BUILDING.md), then flash it (docs/FLASHING.md).")
+    elif variant in PREDICTED and as_predicted(data, variant):
+        print("MATCHES what the project predicted for this board: the matrix pins, the USB ID and\n"
+              "where every key sits. `flash` accepts it. You would be the FIRST, and the cable line,\n"
+              "slider, radio, touch bar and lights are assumed, not checked: read docs/TESTING.md,\n"
+              "stage 2, first. Keep this dump: `restore` writes it back whatever its hash.")
+    elif variant in PREDICTED:
+        print("DOES NOT MATCH the factory keymap the project predicted for this board, so its keys\n"
+              "may sit elsewhere in the matrix. Do not flash (`flash` refuses): docs/TESTING.md says\n"
+              "how to report this output. Keep this dump.")
     elif variant and variant not in BOARDS_TESTED:
         print("Do not flash yet. Nobody has run this variant on a keyboard: docs/TESTING.md says\n"
               "how to report this output and what has to be checked first. Keep this dump:\n"
@@ -335,6 +367,10 @@ def write_image(image: bytes, stock: bytes, label: str, yes: bool, allow_vectors
     if for_board and not on_board:
         stop(f"this image is built for {for_board}, but your stock dump is not recognised as any\n"
              "  board of this project (python3 flow2.py identify <dump>). Nothing was written.")
+    if for_board and is_vial(image) and not as_predicted(stock, for_board):
+        stop(f"the {for_board} build was predicted, and your stock dump does not hold the factory keymap\n"
+             "  it was predicted from: the keys may sit elsewhere in the matrix, the DFU shortcuts\n"
+             "  included. Nothing was written. Please report it: docs/TESTING.md.")
     if not for_board:
         print("\nNOTE: this image names no board of this project, so it cannot be checked against\n"
               "the keyboard's matrix. A wrong matrix leaves no key and no DFU shortcut working.")

@@ -5,7 +5,7 @@
 #   ./build.sh all                          every variant, keymap vial
 #
 # Variants are the folders of vial/keyboards/lofree/flow2 that hold a
-# keyboard.json: mac_100, win_100, win_84, win_68 (docs/VARIANTS.md).
+# keyboard.json: mac_100, mac_84, win_100, win_84, win_68 (docs/VARIANTS.md).
 #
 # Output: firmware/builds/flow2_<variant>_touch<TOUCH_MODE>_<keymap>.bin (and .elf).
 #

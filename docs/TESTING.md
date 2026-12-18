@@ -6,7 +6,7 @@ Testers are welcome for **every Flow 2, Mac or Windows layout**. This firmware h
 |---|---|---|
 | 100 keys, Mac layout | Tested on one keyboard, [released](https://github.com/eric435/lofree-flow2-vial/releases) | Show that it works on a second one, and try what is [not yet confirmed](#c-not-yet-confirmed-on-any-keyboard) |
 | 100, 84 or 68 keys, Windows layout | Built, never run on a keyboard | Stage 1 first. Stage 2 makes you the first |
-| 84 or 68 keys, Mac layout | No build | Stage 1 only: it shows what a build would need |
+| 84 keys, Mac layout | A [predicted](VARIANTS.md#the-mac-84-key-board-predicted) build, never run on a keyboard | Stage 1 first: your backup shows whether the prediction is right. If it is, you can go on to stage 2, as the first |
 
 **Which layout is it?** The Mac layout has four keys left of the space bar, and the first is Fn. The Windows layout has three, with Fn right of the space bar.
 
@@ -14,7 +14,7 @@ There are two stages. **Stage 1 only reads your keyboard.** Stage 2 writes to it
 
 ## Before you volunteer
 
-**Stage 2 can leave your keyboard unusable.** There is no reset button. If this firmware is wrong about your board, it may have no way back to its update mode, and repair could then mean opening it and using a debug probe. The risk is highest on the Windows-layout boards, where nobody has tried it. Don't flash your only keyboard.
+**Stage 2 can leave your keyboard unusable.** There is no reset button. If this firmware is wrong about your board, it may have no way back to its update mode, and repair could then mean opening it and using a debug probe. The risk is highest on the Windows-layout boards and the Mac 84-key board, where nobody has tried it. Don't flash your only keyboard.
 
 You need:
 
@@ -67,7 +67,9 @@ If a step fails, stop there and say so in the issue. Nothing has been written, s
 |---|---|
 | `KNOWN: STOCK  Flow 2 full-size (100 keys) …` and `BOARD: mac_100` | The same firmware as on the tested keyboard. You can go on to stage 2 with the released image, without waiting |
 | `KNOWN: STOCK  Lofree's v14 image …` and a `BOARD: win_…` line | Your firmware is the one the build was made from. Wait: a maintainer decides on stage 2 |
-| A `BOARD:` line, but no `KNOWN` line | Another firmware version. A maintainer will ask you to send the backup **privately**, to compare how it uses the hardware. No flashing until that is done |
+| `BOARD: mac_84` and `MATCHES what the project predicted` | Your board is what the build expects. You can go on to stage 2 without waiting, **at your own risk**: you would be the first. Please open the issue all the same |
+| `BOARD: mac_84` and `DOES NOT MATCH` | The prediction is wrong for your keyboard. No flashing: `flow2.py` refuses it. Your issue helps to fix it |
+| Any other `BOARD:` line, without a `KNOWN` line | Another firmware version. A maintainer will ask you to send the backup **privately**, to compare how it uses the hardware. No flashing until that is done |
 | `UNKNOWN board` | There is no build for your board. No flashing |
 
 **If you are asked for the backup**, the maintainer gives you an email address in your issue. Don't send it before that.
@@ -78,9 +80,9 @@ If a step fails, stop there and say so in the issue. Nothing has been written, s
 
 A backup you send is used only for that comparison. It isn't published or passed on, and it is deleted when it is no longer needed.
 
-**Unless yours is the first row, stop here until a maintainer says go in your issue**, even if `flow2.py` recognises your board.
+**Unless yours is the first row or the `MATCHES` one, stop here until a maintainer says go in your issue**, even if `flow2.py` recognises your board.
 
-**The exception, at your own risk:** experimental `.hex` files for the three Windows-layout boards are [published for QMK Toolbox](https://github.com/eric435/lofree-flow2-vial/releases/tag/v0.2.0-toolbox). You don't need a go-ahead for those, but nobody has run them on a keyboard. Follow the steps on that page in order: Lofree's own file for your exact model goes on first, and every key must work before you flash ours.
+**The exception, at your own risk:** experimental `.hex` files for the three Windows-layout boards are [published for QMK Toolbox](https://github.com/eric435/lofree-flow2-vial/releases/tag/v0.2.0-toolbox). (The Mac 84-key file there is different: run stage 1 first, and go on only if it says `MATCHES`.) You don't need a go-ahead for the Windows-layout ones, but nobody has run them on a keyboard. Follow the steps on that page in order: Lofree's own file for your exact model goes on first, and every key must work before you flash ours.
 
 ## Stage 2: flash
 
@@ -89,6 +91,7 @@ A backup you send is used only for that comparison. It isn't published or passed
 Use only the image meant for your board:
 
 - **`KNOWN: STOCK  Flow 2 full-size` and `BOARD: mac_100`:** `flow2_mac_100_touch3_vial.bin` from [release v0.2.0](https://github.com/eric435/lofree-flow2-vial/releases/tag/v0.2.0). Its SHA-256 is `caed9fa4d0c0defe274d0991e8d66e273b63ab39408b43d2e5d0750ff16bd78c`.
+- **`BOARD: mac_84` and `MATCHES`:** build it with `./setup.sh` and `./build.sh mac_84` ([BUILDING.md](BUILDING.md)), or ask for the image in your issue. Its SHA-256 is `b6f1db9dbb01f59d43f06c20985a32da93789beff8a8282fd4512f75697125d5`. Flash it with `flow2.py` only, never with QMK Toolbox.
 - **Every other board:** only after the go-ahead in your issue, which names the image and its SHA-256.
 
 Do this when you have time to finish, and keep the computer from going to sleep.
@@ -115,7 +118,7 @@ Do this when you have time to finish, and keep the computer from going to sleep.
    python3 flow2.py flash flow2_mac_100_touch3_vial.bin --stock firmware/stock/flow2_full.bin
    ```
 
-   Before you type `flash`, check that the `sha256` it shows is the one given for your board and that `board` names your model. On a Windows-layout board, `not a known image (untested)` is expected.
+   Before you type `flash`, check that the `sha256` it shows is the one given for your board and that `board` names your model. On any board but the Mac 100-key one, `not a known image (untested)` is expected.
 
 4. Do the checks below, then open a [**Test results** issue](https://github.com/eric435/lofree-flow2-vial/issues/new?template=2-test-results.yml).
 
@@ -151,7 +154,7 @@ A failure here doesn't put the keyboard at risk. Note it and go on.
 9. 2.4 GHz: with Lofree's dongle plugged in, press the 2.4 GHz key and type.
 10. Sleep: on wireless, leave the keyboard alone for 90 seconds. The lights go out after about 60. Press Space, wait 2 seconds, and type. The Space itself is usually lost.
 
-| Keys | Mac layout, 100 keys | Windows layout, 100 and 84 keys | Windows layout, 68 keys |
+| Keys | Mac layout | Windows layout, 100 and 84 keys | Windows layout, 68 keys |
 |---|---|---|---|
 | Bluetooth 1, 2, 3 | Fn + 1, 2, 3 | Fn + 1, 2, 3 | Fn + Q, W, E |
 | 2.4 GHz | Fn + 4 | Fn + 4 | Fn + R |
@@ -161,7 +164,7 @@ A failure here doesn't put the keyboard at risk. Note it and go on.
 
 Optional, and most useful from Mac-layout testers, whose board is known to do parts A and B. Say in the results which ones you tried.
 
-11. Shortcuts: Fn + Space turns the touch bar off and on. Fn + Tab swaps the F keys and the media keys (not on the 68-key board). On the Mac layout, F4 sends Cmd + Space, Fn + Delete locks the screen, and Fn + H sends F11.
+11. Shortcuts: Fn + Space turns the touch bar off and on. Fn + Tab swaps the F keys and the media keys (not on the 68-key board). On the Mac layout, F4 sends Cmd + Space, Fn + Delete locks the screen, and Fn + H sends F11. On the Mac 84-key board, say what the screenshot key left of Delete did under Lofree's firmware, alone and with Fn: ours is a guess.
 12. Vial features, one at a time: a macro, a tap dance, a combo and a key override. Keep a macro shorter than 10 seconds: a longer one restarts the keyboard or puts it into update mode.
 13. Battery: how long it lasts on wireless, and roughly how much you typed.
 14. Pairing that nobody answers: turn off Bluetooth on the computers nearby, and on wireless hold a Bluetooth key for 3 seconds. The lights go out after about 60 seconds, and a key wakes it. This clears that slot's pairing.
@@ -184,7 +187,7 @@ If neither shortcut works and **no write was interrupted**: slider on wired, unp
 
 ## For the maintainer: before saying go
 
-This is for every board except a `mac_100` with known stock firmware, whose testers use the release.
+This is for every board except a `mac_100` with known stock firmware, whose testers use the release, and a `mac_84` that `flow2.py` says `MATCHES`, whose owner may go on alone. Still ask that owner for the backup: it would be the first image of that board.
 
 1. **The stage 1 output** has a `KNOWN: STOCK  Lofree's v14 image` line and the matching `BOARD:` line, and the keyboard types again after the restart.
 2. **Any other stock version:** first see whether another tester's issue has the same `sha256 64 KiB`; one backup is enough for both. Otherwise give the tester the project's email address in the issue. Save the file in `firmware/testers/issue-<number>/` (git-ignored), check that its SHA-256 is the `sha256 (all)` in the issue, and compare it with the v14 image (for `mac_100`, with the known stock dump). Only read it, never flash it to your own keyboard. Post the findings, not the file, and delete the file and the email afterwards. The board check covers only the matrix and the USB ID. Look at the cable line (C15), the slider (B9, C14), the radio and touch bar ports, the lights, the SPI flash and the sleep sequence ([STOCK-NOTES.md](STOCK-NOTES.md)).
@@ -193,4 +196,4 @@ This is for every board except a `mac_100` with known stock firmware, whose test
 5. **Name the image and the hash in the go-ahead**, and be reachable while they flash.
 6. **Afterwards**, update the README's status table and [VARIANTS.md](VARIANTS.md) with what was confirmed. Add the hash to `KNOWN_IMAGES` in `flow2.py` only then. Update the status table in the fork's readme too ([BUILDING.md](BUILDING.md#the-copy-in-the-vial-qmk-fork)).
 
-`tools/emulate_vial.py` passes on all four variants (2026-12-18). That covers the keys and the routes into DFU mode, not the radio, the touch bar or sleep.
+`tools/emulate_vial.py` passes on all five variants (2026-12-18; `mac_84` against a [stand-in](VARIANTS.md#the-mac-84-key-board-predicted), not a real dump). That covers the keys and the routes into DFU mode, not the radio, the touch bar or sleep.

@@ -1,6 +1,6 @@
 # Vial for the Lofree Flow 2
 
-An unofficial QMK/Vial firmware for the **Lofree Flow 2**, with Bluetooth and 2.4 GHz kept working. It is tested on the full-size Mac-layout board (100 keys, model OE926, USB `388d:0027`); the Windows-layout boards (100, 84 and 68 keys) are **built but not yet on a keyboard**: [docs/VARIANTS.md](docs/VARIANTS.md). [Testers are welcome](docs/TESTING.md) for every Flow 2, Mac or Windows layout; the first stage only reads the keyboard. Remap every key, the touch bar and the layers in [Vial](https://get.vial.today) instead of Lofree's VIA keymap.
+An unofficial QMK/Vial firmware for the **Lofree Flow 2**, with Bluetooth and 2.4 GHz kept working. It is tested on the full-size Mac-layout board (100 keys, model OE926, USB `388d:0027`); the Mac-layout 84-key board and the Windows-layout boards (100, 84 and 68 keys) are **built but not yet on a keyboard**: [docs/VARIANTS.md](docs/VARIANTS.md). [Testers are welcome](docs/TESTING.md) for every Flow 2, Mac or Windows layout; the first stage only reads the keyboard. Remap every key, the touch bar and the layers in [Vial](https://get.vial.today) instead of Lofree's VIA keymap.
 
 It is a from-source keyboard port, not a fork of Vial: the keyboard's folder is built against an unmodified [vial-qmk](https://github.com/vial-kb/vial-qmk) at a fixed commit. The same keyboard source is also in a vial-qmk checkout, on the [`lofree-flow2` branch of eric435/vial-qmk](https://github.com/eric435/vial-qmk/tree/lofree-flow2); build, flash and report issues from this repository. Where it behaves differently from stock QMK or Vial is listed in [docs/UPSTREAM-DIFFERENCES.md](docs/UPSTREAM-DIFFERENCES.md). No Lofree code or binary is in this repository or in the image. The hardware facts it needs (pins, keymaps, radio protocol, touch bar protocol, sleep sequence) were read from the stock firmware's disassembly; see [docs/STOCK-NOTES.md](docs/STOCK-NOTES.md).
 
@@ -18,7 +18,7 @@ Each tested image and its `.elf` (the baseline for `tools/compare_images.py`) ar
 |---|---|
 | **Confirmed on the keyboard** (2026-12-15 and -16; "Sleep now" 2026-12-18) | All 100 keys. Vial remapping over USB. Bluetooth 1–3 (pairing included) and 2.4 GHz through the radio module. Key backlight, Caps/Num Lock, battery and radio lights. Both DFU shortcuts (Fn + Left Shift + Esc, and Esc + Left Shift held 2 s) with the cable in. On wireless without the cable a shortcut waits for the cable with the radio light on, and after 1 min 34 s enters DFU mode anyway, which shows up when the cable goes in and the slider to wired. Esc held while plugging the cable in (slider on wired) enters DFU mode. Idle deep sleep after 60 s on wireless, woken by a key. The Vial key "Sleep now" (new in v0.2.0; on no key until you assign it). Low-battery sleep (≤ 3 % and 10 s idle; tested with the test switch), woken by the cable. Touch bar: slides as a Vial knob, tap as a key, on/off key. Fn + Left Shift + Backspace erases the stored settings. Fn + Left / Right changes the backlight mode |
 | **Built, not yet confirmed** | Added after the 2026-12-15 tests and not tried on the keyboard since: stock's remaining shortcuts (F4 Cmd + Space, Fn + Del lock screen, Fn + H F11, Fn + Space touch bar on/off, Fn + Tab swapping F keys and media keys, Fn + Left Shift + 2 radio command 62), and the Vial keys "Light time" and "Sleep time" (press, type seconds, Enter; three backlight flashes = saved). Pairing-timeout sleep. A touch on the bar postponing idle sleep. Pairing a new 2.4 GHz dongle. Vial macros, tap dance, combos, key overrides and QMK settings, each on its own. DFU routes 4 and 5 (hang timer, CPU fault): tested in the emulator only |
-| **Built, never on a keyboard** | The three Windows-layout variants `win_100`, `win_84`, `win_68` (matrix and keymap read from Lofree's v14 update images) |
+| **Built, never on a keyboard** | The three Windows-layout variants `win_100`, `win_84`, `win_68` (matrix and keymap read from Lofree's v14 update images), and `mac_84`, [predicted](docs/VARIANTS.md#the-mac-84-key-board-predicted) without a firmware image: `flow2.py` writes it only to a board that matches the prediction |
 | **Not done** | Sleep current and battery life. Stock's 10 s reconnect-timeout sleep. Modifier touch layers (Ctrl/Option/Cmd + slide). Bringing over a stock VIA keymap. Vial over the 2.4 GHz dongle (use the cable) |
 
 **Known issues**
@@ -34,7 +34,7 @@ Each tested image and its `.elf` (the baseline for `tools/compare_images.py`) ar
 
 ## Hardware in one paragraph
 
-Westberry WB32FQ95 (Cortex-M3, 72 MHz) with its DFU bootloader in mask ROM; a 6 × 18 key matrix (6 × 15 on the 84-key board, 5 × 15 on the 68-key one); a Freqchip FR8003A radio module on UART3 that does both Bluetooth and 2.4 GHz; a separate touch bar chip on UART1; settings on an SPI flash chip; a three-way slider (wired / wireless / off). Details: [docs/HARDWARE.md](docs/HARDWARE.md).
+Westberry WB32FQ95 (Cortex-M3, 72 MHz) with its DFU bootloader in mask ROM; a 6 × 18 key matrix (6 × 15 on the 84-key boards, 5 × 15 on the 68-key one); a Freqchip FR8003A radio module on UART3 that does both Bluetooth and 2.4 GHz; a separate touch bar chip on UART1; settings on an SPI flash chip; a three-way slider (wired / wireless / off). Details: [docs/HARDWARE.md](docs/HARDWARE.md).
 
 ## Install without building
 
@@ -50,7 +50,7 @@ python3 flow2.py
 
 It downloads the tested image and checks its hash, checks that the keyboard is the right one, backs up Lofree's firmware to `firmware/stock/`, and then lets you choose: a test run, Vial, or quit. The same command goes back to Lofree's firmware. **Read [docs/INSTALL.md](docs/INSTALL.md) first:** it has the steps, the checks to do afterwards and the way back.
 
-**QMK Toolbox instead?** [`.hex` files](https://github.com/eric435/lofree-flow2-vial/releases/tag/v0.2.0-toolbox) for all four boards. The Mac 100-key one is the tested image and has been flashed this way; the three Windows-layout ones are **experimental and have never run on a keyboard**. Toolbox makes no backup and doesn't check the model, so read that page first.
+**QMK Toolbox instead?** [`.hex` files](https://github.com/eric435/lofree-flow2-vial/releases/tag/v0.2.0-toolbox) for all five boards. The Mac 100-key one is the tested image and has been flashed this way; the other four are **experimental and have never run on a keyboard**, and the Mac 84-key one is only for a keyboard that `flow2.py` says `MATCHES`. Toolbox makes no backup and doesn't check the model, so read that page first.
 
 ## Quick start: build it yourself
 
@@ -144,7 +144,7 @@ The keys below are the Mac 100-key board's. The Windows-layout boards follow the
 | | |
 |---|---|
 | [docs/INSTALL.md](docs/INSTALL.md) | Install the tested image without building (Mac 100-key board) |
-| [docs/VARIANTS.md](docs/VARIANTS.md) | The four boards, what is tested on which, adding a board |
+| [docs/VARIANTS.md](docs/VARIANTS.md) | The five boards, what is tested on which, adding a board |
 | [docs/TESTING.md](docs/TESTING.md) | For testers of any Flow 2: what to run, check and report |
 | [docs/HARDWARE.md](docs/HARDWARE.md) | Chip, pins, matrix, slider, power, lights |
 | [docs/BUILDING.md](docs/BUILDING.md) | Setup, build, reproducible hashes, `TOUCH_MODE`, the checks |
@@ -162,7 +162,7 @@ The keys below are the Mac 100-key board's. The Windows-layout boards follow the
 
 | Path | What |
 |---|---|
-| `vial/keyboards/lofree/flow2/` | The keyboard: shared QMK/Vial source, and one folder per variant (`mac_100`, `win_100`, `win_84`, `win_68`) |
+| `vial/keyboards/lofree/flow2/` | The keyboard: shared QMK/Vial source, and one folder per variant (`mac_100`, `mac_84`, `win_100`, `win_84`, `win_68`) |
 | `tools/gen_variant.py` | Make a variant's folder (matrix, keymap) from a stock image |
 | `setup.sh`, `build.sh` | Fetch vial-qmk at the tested commit; build the image |
 | `flow2.py` | Install the released image; back up, identify, flash and restore, with readback |
