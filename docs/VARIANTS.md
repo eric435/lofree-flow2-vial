@@ -4,7 +4,7 @@ One source, five boards. The shared code is at the top of `vial/keyboards/lofree
 
 | Variant | Board | Stock USB ID | Matrix | Status |
 |---|---|---|---|---|
-| `mac_100` | 100 keys, Mac layout (OE926) | `388d:0027` | 6 × 18 | **Tested on one keyboard** (the `v0.2.0` build, 2026-12-18, and `v0.1.0` before it; what was checked: the README's status table) |
+| `mac_100` | 100 keys, Mac layout (OE926) | `388d:0027` | 6 × 18 | **Tested on one keyboard** (the `v0.2.0` build, 2026-12-18, and `v0.1.0` before it; what was checked: [STATUS.md](STATUS.md)) |
 | `mac_84` | 84 keys, Mac layout (OE927) | `388d:0028` | 6 × 15 | **Predicted**, built. Never on a keyboard, and no firmware image of this board has been seen ([how it was predicted](#the-mac-84-key-board-predicted)) |
 | `win_100` | 100 keys, Windows layout | `388d:0003` | 6 × 18 | Built. Never on a keyboard |
 | `win_84` | 84 keys, Windows layout | `388d:0002` | 6 × 15 | Built. Never on a keyboard |

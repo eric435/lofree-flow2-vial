@@ -165,7 +165,7 @@ A failure here doesn't put the keyboard at risk. Note it and go on.
 Optional, and most useful from Mac-layout testers, whose board is known to do parts A and B. Say in the results which ones you tried.
 
 11. Shortcuts: Fn + Space turns the touch bar off and on. Fn + Tab swaps the F keys and the media keys (not on the 68-key board). On the Mac layout, F4 sends Cmd + Space, Fn + Delete locks the screen, and Fn + H sends F11. On the Mac 84-key board, say what the screenshot key left of Delete did under Lofree's firmware, alone and with Fn: ours is a guess.
-12. Vial features, one at a time: a macro, a tap dance, a combo and a key override. Keep a macro shorter than 10 seconds: a longer one restarts the keyboard or puts it into update mode.
+12. Vial features, one at a time: a macro, a combo and a key override. Keep a macro shorter than 10 seconds: a longer one restarts the keyboard or puts it into update mode.
 13. Battery: how long it lasts on wireless, and roughly how much you typed.
 14. Pairing that nobody answers: turn off Bluetooth on the computers nearby, and on wireless hold a Bluetooth key for 3 seconds. The lights go out after about 60 seconds, and a key wakes it. This clears that slot's pairing.
 
@@ -194,6 +194,6 @@ This is for every board except a `mac_100` with known stock firmware, whose test
 3. **One tester per Windows-layout model at first.** Start with the 100-key board: its matrix is the tested board's. On the other two, three of the functions on the DFU-critical list differ ([VARIANTS.md](VARIANTS.md#compared-with-the-build-before-the-split)).
 4. **Send the image yourself**, as a pre-release for that model only, with its SHA-256. Another compiler gives other bytes.
 5. **Name the image and the hash in the go-ahead**, and be reachable while they flash.
-6. **Afterwards**, update the README's status table and [VARIANTS.md](VARIANTS.md) with what was confirmed. Add the hash to `KNOWN_IMAGES` in `flow2.py` only then. Update the status table in the fork's readme too ([BUILDING.md](BUILDING.md#the-copy-in-the-vial-qmk-fork)).
+6. **Afterwards**, update the status table in [STATUS.md](STATUS.md) and [VARIANTS.md](VARIANTS.md) with what was confirmed. Add the hash to `KNOWN_IMAGES` in `flow2.py` only then. Update the status table in the fork's readme too ([BUILDING.md](BUILDING.md#the-copy-in-the-vial-qmk-fork)).
 
 `tools/emulate_vial.py` passes on all five variants (2026-12-18; `mac_84` against a [stand-in](VARIANTS.md#the-mac-84-key-board-predicted), not a real dump). That covers the keys and the routes into DFU mode, not the radio, the touch bar or sleep.

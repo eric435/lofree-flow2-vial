@@ -44,7 +44,7 @@ TOUCH_MODE=1 ./build.sh         # touch bar listen-only stage
 
 Output: `firmware/builds/flow2_<variant>_touch<TOUCH_MODE>_<keymap>.bin` and the matching `.elf` (symbols, for the checks below). The script pads the image to whole 256-byte flash pages and prints its size, the room left below 64 KiB, and its SHA-256.
 
-The sizes and hashes the current source gives are in [VARIANTS.md](VARIANTS.md#builds). Only the `mac_100` one has been on a keyboard, released as `v0.2.0` (README, status). Add a hash to `KNOWN_IMAGES` in `flow2.py` only after that image has been confirmed on a keyboard.
+The sizes and hashes the current source gives are in [VARIANTS.md](VARIANTS.md#builds). Only the `mac_100` one has been on a keyboard, released as `v0.2.0` ([STATUS.md](STATUS.md#status)). Add a hash to `KNOWN_IMAGES` in `flow2.py` only after that image has been confirmed on a keyboard.
 
 ### What the script does to the checkout
 

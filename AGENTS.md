@@ -16,7 +16,7 @@ These hold in every task.
 8. **Stage the flashes.** Stage 0: `restore` (proves write and readback). Then the smallest change that proves the next thing; a listen-only or no-op version of a feature before the version that acts. After each stage the owner checks every key and both DFU shortcuts before anything else.
 9. **No long emulator loops.** `tools/emulate_vial.py` (15 s) is a smoke test. Don't write or run emulators that take minutes, and don't treat an emulator pass as evidence about sleep, USB, the radio or the touch bar: the emulator steps over `wfi` and passed three sleep builds that failed on the keyboard. Use the black box and the status page on the real keyboard instead.
 10. **A failed or interrupted write means stop.** Tell the owner to leave the cable in and the slider alone, and not to restart it: on wired, pulling the cable cuts the power, and a half-written image would start. Then run the same `flash` again or `restore`.
-11. **Say what is confirmed and what isn't.** Only the items in the README's status table marked confirmed are confirmed. Label everything else as built, emulated, or not done.
+11. **Say what is confirmed and what isn't.** Only the items in the status table in [docs/STATUS.md](docs/STATUS.md) marked confirmed are confirmed. Label everything else as built, emulated, or not done.
 
 ## Steps: putting the published image on a keyboard
 
@@ -34,14 +34,15 @@ For a `mac_100` board with the known stock firmware, the short way is [docs/INST
 3. Build, run the gate (guardrail 7) against the `.elf` of the image now on the keyboard, and run `tools/emulate_vial.py` once.
 4. Write down for the owner: what changed, the comparison result, the size, the hash, what the stage proves, the test steps, and the recovery if it fails (which image to flash back).
 5. Flash with approval; the owner tests; read the black box on the status page.
-6. Update the docs and the README status table with what was **confirmed on the keyboard**, and add a tested image's hash to `KNOWN_IMAGES` in `flow2.py` only after that.
+6. Update the docs and the status table in `docs/STATUS.md` with what was **confirmed on the keyboard**, and add a tested image's hash to `KNOWN_IMAGES` in `flow2.py` only after that.
 7. To offer a tested image through `install`: publish it as a release, then change `RELEASE_TAG`, `RELEASE_SHA` and [docs/INSTALL.md](docs/INSTALL.md) together.
 
 ## Reference
 
 | File | Use it for |
 |---|---|
-| `README.md` | Status table, quick start, recovery box |
+| `README.md` | Short introduction for keyboard owners: keep it short and in plain words |
+| `docs/STATUS.md` | Status table, known issues, keys, files, licence details |
 | `docs/INSTALL.md` | Owners of a Mac 100-key board: install the released image without building |
 | `docs/VARIANTS.md` | The boards, what is tested on which, current hashes, adding a board |
 | `docs/TESTING.md` | Testers of any Flow 2: the two stages, who needs a go-ahead, the issue forms |

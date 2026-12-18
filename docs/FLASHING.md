@@ -111,7 +111,7 @@ python3 flow2.py restore --stock firmware/stock/flow2_full.bin
 
 ## 4. Flash
 
-Build first ([BUILDING.md](BUILDING.md)) and check the hash. Only the `mac_100` images with the hashes in the README's status section have been on a keyboard; for any other hash `flow2.py` says `not a known image (untested)`. Then, in DFU mode:
+Build first ([BUILDING.md](BUILDING.md)) and check the hash. Only the `mac_100` images with the hashes in [STATUS.md](STATUS.md#status) have been on a keyboard; for any other hash `flow2.py` says `not a known image (untested)`. Then, in DFU mode:
 
 ```bash
 python3 flow2.py flash firmware/builds/flow2_mac_100_touch3_vial.bin --stock firmware/stock/flow2_full.bin

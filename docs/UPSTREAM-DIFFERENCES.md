@@ -2,7 +2,7 @@
 
 This project is not a fork of QMK or Vial. It is a keyboard port (`vial/keyboards/lofree/flow2`) built out of tree against an unmodified [vial-qmk](https://github.com/vial-kb/vial-qmk) at commit `dd43959ae5c08d8a28d38a1acf7b04e86b14a344`, plus scripts to build and flash it. It has not been proposed to vial-qmk or QMK.
 
-This page lists everything that behaves differently from what a QMK or Vial user would expect. **Add to it with every change that departs from upstream.** What is confirmed on a keyboard and what is only built is in the [README's status table](../README.md#status), not here.
+This page lists everything that behaves differently from what a QMK or Vial user would expect. **Add to it with every change that departs from upstream.** What is confirmed on a keyboard and what is only built is in the [status table](STATUS.md#status), not here.
 
 ## Changed in the vial-qmk checkout
 

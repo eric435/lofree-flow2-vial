@@ -68,7 +68,7 @@ Pins, patterns and timing were traced in the stock code and reproduced in [`ligh
 | Battery low (A8) | On battery in wireless mode: fades at 20 % or less, blinks at 5 % or less |
 | Caps Lock, Num Lock (B8, C9) | On or off |
 
-They go out after 60 s without a key in wireless mode (the default; the *Light time* key changes it, 0 = they stay on until sleep; the key is not yet confirmed on the keyboard), with the slider on off, and 3 s after the computer sleeps in wired mode; the charging light stays. Differences from stock: a saved "off" stays off after a restart (stock turns the backlight back on at level 2); breathing uses QMK's curve; the charging light also works with the slider on off.
+They go out after 60 s without a key in wireless mode (the default; the *Light time* key changes it, 0 = they stay on until sleep; typing and saving a time is confirmed on the keyboard, the new timeout itself not yet), with the slider on off, and 3 s after the computer sleeps in wired mode; the charging light stays. Differences from stock: a saved "off" stays off after a restart (stock turns the backlight back on at level 2); breathing uses QMK's curve; the charging light also works with the slider on off.
 
 ## Interrupt priorities in this build
 
