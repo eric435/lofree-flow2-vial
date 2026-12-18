@@ -6,6 +6,8 @@
 One file per variant, in firmware/hex/, in the same form as Lofree's own update
 files: they start at 0x08000000 and end with the reset address. The bytes are those
 of the .bin. Each file is read back and compared before its hash is written down.
+A predicted board (flow2.PREDICTED) also gets its .bin, for flow2.py, which checks the
+keyboard; QMK Toolbox does not.
 """
 import hashlib
 import struct
@@ -50,6 +52,10 @@ def main() -> None:
         if load(path) != image:
             sys.exit(f"{path} does not read back as the image")
         sums.append(f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {path.name}\n")
+        if variant in flow2.PREDICTED:
+            path = out / f"flow2_{variant}_touch3_vial.bin"
+            path.write_bytes(image)
+            sums.append(f"{hashlib.sha256(image).hexdigest()}  {path.name}\n")
         print(f"{path.relative_to(HERE)}\n  image {len(image)} bytes, sha256 {hashlib.sha256(image).hexdigest()}")
     (out / "SHA256SUMS").write_text("".join(sums))
 

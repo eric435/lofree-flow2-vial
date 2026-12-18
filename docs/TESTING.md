@@ -91,7 +91,7 @@ A backup you send is used only for that comparison. It isn't published or passed
 Use only the image meant for your board:
 
 - **`KNOWN: STOCK  Flow 2 full-size` and `BOARD: mac_100`:** `flow2_mac_100_touch3_vial.bin` from [release v0.2.0](https://github.com/eric435/lofree-flow2-vial/releases/tag/v0.2.0). Its SHA-256 is `caed9fa4d0c0defe274d0991e8d66e273b63ab39408b43d2e5d0750ff16bd78c`.
-- **`BOARD: mac_84` and `MATCHES`:** build it with `./setup.sh` and `./build.sh mac_84` ([BUILDING.md](BUILDING.md)), or ask for the image in your issue. Its SHA-256 is `b6f1db9dbb01f59d43f06c20985a32da93789beff8a8282fd4512f75697125d5`. Flash it with `flow2.py` only, never with QMK Toolbox.
+- **`BOARD: mac_84` and `MATCHES`:** [`flow2_mac_84_touch3_vial.bin`](https://github.com/eric435/lofree-flow2-vial/releases/download/v0.2.0-toolbox/flow2_mac_84_touch3_vial.bin). Its SHA-256 is `b6f1db9dbb01f59d43f06c20985a32da93789beff8a8282fd4512f75697125d5`. Flash it with `flow2.py` only, never with QMK Toolbox.
 - **Every other board:** only after the go-ahead in your issue, which names the image and its SHA-256.
 
 Do this when you have time to finish, and keep the computer from going to sleep.
