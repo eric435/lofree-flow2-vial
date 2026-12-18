@@ -45,10 +45,10 @@ brew install wb32-dfu-updater_cli
 ```
 
 ```bash
-python3 flow2.py install
+python3 flow2.py
 ```
 
-It downloads the tested image and checks its hash, checks that the keyboard is the right one, backs up Lofree's firmware to `firmware/stock/`, and asks before each write. **Read [docs/INSTALL.md](docs/INSTALL.md) first:** it has the steps, the checks to do afterwards and the way back.
+It downloads the tested image and checks its hash, checks that the keyboard is the right one, backs up Lofree's firmware to `firmware/stock/`, and then lets you choose: a test run, Vial, or quit. The same command goes back to Lofree's firmware. **Read [docs/INSTALL.md](docs/INSTALL.md) first:** it has the steps, the checks to do afterwards and the way back.
 
 ## Quick start: build it yourself
 

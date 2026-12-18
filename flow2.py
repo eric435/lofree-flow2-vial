@@ -11,15 +11,15 @@ Every write goes through the same checks:
   - the keyboard that is plugged in is read before the write and must be that
     board too (a dump from another keyboard is refused),
   - the vector table must stay valid,
-  - you type "flash" to confirm (or pass --yes),
+  - you type "flash" to confirm (or pass --yes; the installer asks with a menu),
   - the flash is read back and its hash compared before the keyboard restarts.
 
 It never passes -t / --toolbox-mode to wb32-dfu-updater_cli. That mode can
 erase the whole flash.
 
 Commands:
-  python3 flow2.py install                   all of it, step by step, with the released image
-                                             (Mac-layout 100-key board only)
+  python3 flow2.py                           the installer: step by step, with the released
+                                             image (Mac-layout 100-key board only)
   python3 flow2.py backup                    dump the keyboard twice and compare
   python3 flow2.py identify DUMP             say what firmware a dump holds
   python3 flow2.py flash IMAGE --stock DUMP  write an image, read it back, restart
@@ -28,13 +28,17 @@ Commands:
 from __future__ import annotations
 
 import argparse
+import contextlib
 import hashlib
+import os
 import re
 import shutil
+import signal
 import struct
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 from pathlib import Path
 
@@ -458,27 +462,6 @@ def cmd_restore(args) -> None:
                 args.allow_unknown_device)
 
 
-def get_release() -> bytes:
-    """The released image: from firmware/release/ if it is there, else downloaded. Hash checked."""
-    if not RELEASE_FILE.exists():
-        print(f"downloading {RELEASE_URL}")
-        RELEASE_FILE.parent.mkdir(parents=True, exist_ok=True)
-        part = RELEASE_FILE.with_suffix(".part")
-        try:
-            r = subprocess.run(["curl", "-fsSL", "--proto", "=https", "-o", str(part), RELEASE_URL])
-        except FileNotFoundError:
-            r = None
-        if r is None or r.returncode != 0:
-            stop("the download failed. Try again, or download that address in a browser and\n"
-                 f"  save it as {RELEASE_FILE}")
-        part.replace(RELEASE_FILE)
-    image = read_file(RELEASE_FILE, "the released image")
-    print(f"  file      {RELEASE_FILE}\n  expected  {RELEASE_SHA}\n  sha256    {sha(image)}")
-    if sha(image) != RELEASE_SHA:
-        stop("this is not the released image. Delete that file and run this again.")
-    return image
-
-
 def saved_dumps() -> list[tuple[Path, bytes]]:
     return [(p, p.read_bytes()) for p in sorted(STOCK_DIR.glob("*.bin"))]
 
@@ -487,7 +470,6 @@ def save_dump(dump: bytes) -> Path:
     """Keep a dump in firmware/stock/, never over another file. The path it is in."""
     for p, data in saved_dumps():
         if data == dump:
-            print(f"this backup is already saved: {p}")
             return p
     STOCK_DIR.mkdir(parents=True, exist_ok=True)
     n, path = 1, STOCK_DIR / "flow2_full.bin"
@@ -496,99 +478,275 @@ def save_dump(dump: bytes) -> Path:
         path = STOCK_DIR / f"flow2_full_{n}.bin"
     path.write_bytes(dump)
     if path.read_bytes() != dump:
-        stop(f"the backup was not saved correctly in {path}. Nothing was written to the keyboard.")
-    print(f"backup saved: {path}")
+        stop(f"the backup was not saved correctly in {path}")
     return path
 
 
-def cmd_install(args) -> None:
-    leave = f"To leave update mode without changing anything: {TOOL} --reset"
-    if not sys.stdin.isatty():
-        stop("install asks the owner to confirm each write, so it needs a terminal.")
-    need_tool()
-    print(f"""Vial {RELEASE_TAG} for the Lofree Flow 2, 100 keys, Mac layout (and no other).
+def get_release() -> bytes:
+    """The released image: from firmware/release/ if it is there, else downloaded. Hash checked."""
+    if not RELEASE_FILE.exists():
+        print(f"downloading {RELEASE_URL}")
+        RELEASE_FILE.parent.mkdir(parents=True, exist_ok=True)
+        part = RELEASE_FILE.with_suffix(".part")
+        r = subprocess.run(["curl", "-fsSL", "--proto", "=https", "-o", str(part), RELEASE_URL],
+                           capture_output=True, text=True)
+        if r.returncode != 0:
+            stop(f"the download failed: {r.stderr}")
+        part.replace(RELEASE_FILE)
+    image = read_file(RELEASE_FILE, "the released image")
+    print(f"image {RELEASE_FILE}\n  expected {RELEASE_SHA}\n  sha256   {sha(image)}")
+    if sha(image) != RELEASE_SHA:
+        RELEASE_FILE.unlink()
+        stop("the file is not the released image. It was deleted.")
+    return image
 
-  1. Download the released image and check its SHA-256.
-  2. Read the keyboard's firmware twice, check that it is the right keyboard, and save a backup.
-  3. Write your own firmware back, unchanged. This proves that writing works.
-  4. Write the Vial image, read it back, and restart the keyboard.
 
-Nothing is written before step 3, and each write waits until you type "flash".
-The Flow 2 can't type while this runs: use another keyboard, such as the MacBook's own.
-""")
-    print("== 1. The image")
-    image = get_release()
-
-    print("\n== 2. Check and back up the keyboard")
-    if not dfu_devices():
-        print("Put the slider on WIRED and plug the cable straight into the computer (no hub).\n"
-              "Then press Fn + Left Shift + Esc. Waiting for the keyboard (Ctrl-C to cancel) ...")
-        while not dfu_devices():
-            time.sleep(1)
+def read_keyboard() -> bytes:
+    """The whole flash, read twice."""
     need_one_device()
-    print(f"reading {DUMP_SIZE} bytes, twice ...")
     with tempfile.TemporaryDirectory() as tmp:
         dump, again = (upload(Path(tmp) / n, DUMP_SIZE) for n in ("a.bin", "b.bin"))
+    print(f"read {DUMP_SIZE} bytes twice\n  sha256 {sha(dump)}\n         {sha(again)}\n"
+          f"  first 64 KiB {sha(dump[:CODE_SIZE])}\n  firmware {identify(dump)}\n  board {board(dump)}")
     if dump != again:
-        stop("the two reads differ. Nothing was written. Try another cable or port.")
-    is_stock, variant = sha(dump[:CODE_SIZE]) == KNOWN_STOCK, board(dump)
-    print(f"both reads match\n  firmware  {identify(dump) or ('a Vial build' if is_vial(dump) else 'not known')}"
-          f"\n  board     {variant or 'not recognised'}")
+        stop("the two reads differ")
+    return dump
 
+
+class Screen:
+    """What `install` shows: short lines for the owner. Everything else goes to the log."""
+
+    def __init__(self) -> None:
+        folder = HERE / "firmware" / "logs"
+        folder.mkdir(parents=True, exist_ok=True)
+        self.path = folder / time.strftime("install-%Y%m%d-%H%M%S.log")
+        self.log = self.path.open("a", encoding="utf-8", buffering=1)
+        self.out = sys.stdout
+        self.color = "NO_COLOR" not in os.environ
+
+    def say(self, text: str = "") -> None:
+        print(text, file=self.log)
+        if not self.color:
+            text = re.sub(r"\033\[\d*m", "", text)
+        print(text, file=self.out, flush=True)
+
+    def done(self, text: str) -> None:
+        self.say(f"\033[32m✓\033[0m {text}")
+
+    def work(self, text: str, job):
+        """Run `job` with its output in the log, and a running clock on the screen."""
+        print(f"\n--- {time.strftime('%H:%M:%S')} {text}", file=self.log)
+        stopped, start = threading.Event(), time.monotonic()
+
+        def clock() -> None:
+            while True:
+                print(f"\r  {text} ... {time.monotonic() - start:.0f} s", end="", file=self.out, flush=True)
+                if stopped.wait(1):
+                    return
+        ticker = threading.Thread(target=clock, daemon=True)
+        ticker.start()
+        try:
+            with contextlib.redirect_stdout(self.log):
+                return job()
+        except BaseException as e:
+            print(f"{type(e).__name__}: {e}", file=self.log)
+            raise
+        finally:
+            stopped.set()
+            ticker.join()
+            print("\r\033[K", end="", file=self.out, flush=True)
+
+    def choose(self, options: list[tuple[str, str, str]]) -> str:
+        """Show (key, title, explanation) options and return the key that was typed."""
+        self.say()
+        for key, title, text in options:
+            self.say(f"  \033[1m{key}  {title}\033[0m\n     {text}\n")
+        keys = [key for key, _, _ in options]
+        names = ", ".join(keys[:-1]) + " or " + keys[-1]
+        while True:
+            print(f"Type {names}, then press Return: ", end="", file=self.out, flush=True)
+            answer = sys.stdin.readline()
+            if not answer:
+                raise EOFError
+            print(f"typed: {answer.strip()}", file=self.log)
+            if answer.strip().lower() in keys:
+                self.say()
+                return answer.strip().lower()
+
+
+def wait_for_keyboard(ui: Screen) -> None:
+    if not dfu_devices():
+        ui.say("\n\033[1mConnect your Flow 2\033[0m\n"
+               "  1. Set the keyboard's switch to WIRED.\n"
+               "  2. Plug its cable straight into this computer.\n"
+               "  3. On the Flow 2, press Fn + Left Shift + Esc.\n\n"
+               "Waiting for your keyboard ...")
+        while not dfu_devices():
+            time.sleep(1)
+    while len(dfu_devices()) > 1:
+        ui.say("More than one keyboard is in update mode. Unplug the others, then press Return.")
+        sys.stdin.readline()
+        return wait_for_keyboard(ui)
+
+
+def install_write(ui: Screen, text: str, image: bytes, stock: bytes, restart: bool, allow_unknown: bool) -> str:
+    """'ok', 'refused' (nothing was written) or 'unfinished' (the flash may be half-written)."""
+    wait_for_keyboard(ui)
+    ui.say("\033[1mDon't unplug or touch the Flow 2, and keep this window open.\033[0m")
+    # Ctrl-C would stop the write half-way. The DFU tool inherits this too.
+    before = signal.signal(signal.SIGINT, signal.SIG_IGN)
+    try:
+        ui.work(text, lambda: write_image(image, stock, text, True, False, allow_unknown, restart))
+        return "ok"
+    except SystemExit as e:
+        return "unfinished" if STAY_IN_DFU in str(e.code) else "refused"
+    except Exception:
+        return "unfinished"
+    finally:
+        signal.signal(signal.SIGINT, before)
+
+
+def cmd_install(args) -> None:
+    if not sys.stdin.isatty():
+        stop("the installer asks the owner what to do, so it needs a terminal.")
+    if not shutil.which(TOOL):
+        sys.exit(f"One thing is missing. Install it with this command, then start again:\n\n  brew install {TOOL}\n")
+    ui = Screen()
+    try:
+        install(ui)
+    except (KeyboardInterrupt, EOFError):
+        ui.say("\n\nStopped. If your Flow 2 doesn't type, start this again and choose q (Quit).")
+    ui.say(f"\nTechnical details of this run: {ui.path.relative_to(HERE)}")
+
+
+def install(ui: Screen) -> None:
+    ui.say(f"\n\033[1mVial for the Lofree Flow 2\033[0m  ({RELEASE_TAG})\n"
+           "Only for the 100-key keyboard with the Mac layout.\n\n"
+           "The Flow 2 can't type during this. Use another keyboard, such as your MacBook's.\n")
+    try:
+        image = ui.work("Downloading Vial", get_release)
+    except (SystemExit, OSError):
+        ui.say("The download didn't work. Check your internet connection and start again.\n"
+               "Your keyboard was not changed.")
+        return
+    ui.done("Vial is downloaded and checked")
+
+    wait_for_keyboard(ui)
+    ui.done("Keyboard found")
+    try:
+        dump = ui.work("Reading your keyboard", read_keyboard)
+    except SystemExit:
+        ui.say("Your keyboard couldn't be read reliably. Try another cable or USB port, then start again.\n"
+               "Nothing was changed.")
+        return
+
+    # ---- is it the right keyboard, and is Lofree's firmware safe?
+    variant, known = board(dump), identify(dump)
     if variant and variant != RELEASE_BOARD:
-        stop(f"this is a {variant} keyboard and the image is for {RELEASE_BOARD}. Nothing was written.\n"
-             f"  {leave}\n  docs/TESTING.md says how to help with your board.")
-    if is_stock:
-        backup = save_dump(dump)
-        print("Copy that file somewhere that isn't this computer: it is the way back to Lofree's firmware.")
+        ui.say("This is a different Flow 2 model, and this version of Vial doesn't fit it.\n"
+               "Nothing was changed. To use your keyboard again, unplug it and plug it back in.\n"
+               "You can help get your model supported: docs/TESTING.md")
+        return
+    if sha(dump[:CODE_SIZE]) == KNOWN_STOCK:
+        state, backup = "stock", ui.work("Saving a backup", lambda: save_dump(dump))
+        ui.done("It's the right keyboard: Flow 2, 100 keys, Mac layout")
+        ui.done(f"Lofree's firmware is backed up: {backup.relative_to(HERE)}")
+        ui.say("  Keep a copy of that file somewhere else too, such as a USB stick.")
     else:
-        # Not stock: an earlier build of this project, or a write that was interrupted. Go
-        # on only if Lofree's firmware is already saved here; this dump can't replace it.
         backup = next((p for p, d in saved_dumps() if sha(d[:CODE_SIZE]) == KNOWN_STOCK), None)
-        if not backup and is_vial(dump):
-            stop("this keyboard runs a Vial firmware, and there is no backup of Lofree's firmware in\n"
-                 f"  {STOCK_DIR}. Nothing was written.\n  Put your backup there and run this again.")
-        if not backup:
-            save_dump(dump)
-            stop("this project doesn't know this firmware, so it may not fit this keyboard.\n"
-                 f"  Nothing was written. {leave}\n  docs/TESTING.md, stage 1, says how to have it compared.")
-        print(f"Lofree's firmware is already saved: {backup}")
-        if dump[:len(image)] == image:
-            print(f"\nThis keyboard already runs {RELEASE_TAG}: there is nothing to do.\n{leave}")
+        if not backup and known:
+            run_tool("--reset")
+            ui.say("Your keyboard already runs Vial, but there is no backup of Lofree's firmware here.\n"
+                   "Put your backup file in firmware/stock and start again. Nothing was changed.")
             return
-        if not is_vial(dump) and not args.allow_unknown_device:
-            stop("the firmware on this keyboard is not known. Nothing was written now.\n"
-                 "  - If an earlier write to this keyboard failed or was interrupted: leave the cable in,\n"
-                 "    don't restart it, and run this again with --allow-unknown-device.\n"
-                 "  - Otherwise stop here: this may be another keyboard (docs/TESTING.md).")
+        if not backup:
+            ui.work("Saving a copy", lambda: save_dump(dump))
+            ui.say("Your keyboard has a firmware version that hasn't been tested with this tool yet,\n"
+                   "so it stops here to be safe. Nothing was changed.\n\n"
+                   "  To use your keyboard again, unplug it and plug it back in.\n"
+                   "  To get your version supported, see docs/TESTING.md.\n\n"
+                   "Did an earlier update get interrupted? Then DON'T unplug it. Start this tool again\n"
+                   "from the folder you used that time: your backup is there.")
+            return
+        ui.done(f"Lofree's firmware is already backed up: {backup.relative_to(HERE)}")
+        state = "unknown" if not known else "current" if dump[:len(image)] == image else "older"
+        if state == "unknown":
+            ui.say("\nThis tool doesn't recognise the firmware on your keyboard.\n"
+                   "Carry on only if an earlier update was interrupted, or you installed your own Vial build.")
+            if ui.choose([("1", "Carry on", "You can then choose which firmware to put on."),
+                          ("q", "Stop here", "Nothing is changed.")]) == "q":
+                ui.say("Nothing was changed. If an update was interrupted, keep the keyboard plugged in.")
+                return
     stock = load_stock(backup)
 
-    during = ("\nOnce you have typed \"flash\", leave the cable, the slider and this window alone until it\n"
-              "says \"readback matches\". It shows no progress.")
-    if is_stock:
-        print(f"\n== 3. Prove that writing works\n{leave}{during}")
-        write_image(stock_code(stock), stock, "YOUR OWN FIRMWARE, unchanged", False, False, restart=False)
-    else:
-        print("\n== 3. Skipped: this keyboard has been written to before\n"
-              "The next write resets a layout saved in Vial: save it to a file first.")
-    print(f"\n== 4. Write the Vial image{during}")
-    write_image(image, stock, f"VIAL {RELEASE_TAG}", False, False, args.allow_unknown_device)
-    print(f"""
-Now do the checks in docs/INSTALL.md, in order. To go back to Lofree's firmware:
-press Fn + Left Shift + Esc, then
-  python3 flow2.py restore --stock "{backup}"
-""")
+    # ---- 1 is always Lofree's firmware, 2 is always Vial
+    tested = False
+    while True:
+        back = ("1", "Go back to Lofree's firmware", "Removes Vial.")
+        vial = ("2", "Install Vial", "Replaces Lofree's firmware. You can go back at any time.")
+        leave = ("q", "Quit", "Leaves your keyboard as it is.")
+        if state == "stock" and not tested:
+            ui.say("\n\033[1mYour keyboard has Lofree's original firmware. What do you want to do?\033[0m")
+            back = ("1", "Do a test run first (recommended)",
+                    "Writes Lofree's own firmware back. Your keyboard stays the same: this only\n"
+                    "     checks that updating works.")
+        elif state == "stock":
+            ui.say("\n\033[1mReady to install Vial. What do you want to do?\033[0m")
+            back = ("1", "Repeat the test run", "Writes Lofree's own firmware again. Your keyboard stays the same.")
+            vial = ("2", "Install Vial (recommended)", vial[2])
+        elif state == "current":
+            ui.say(f"\n\033[1mYour keyboard already has this version of Vial ({RELEASE_TAG}). What do you want to do?\033[0m")
+        elif state == "older":
+            ui.say("\n\033[1mYour keyboard has another version of Vial. What do you want to do?\033[0m")
+            vial = ("2", f"Change to Vial {RELEASE_TAG}", "This can reset your key layout: quit and save it in Vial first.")
+        else:
+            ui.say("\n\033[1mWhich firmware do you want on your keyboard?\033[0m")
+            back = ("1", "Lofree's firmware", "The original, from your backup.")
+            vial = ("2", "Vial", "The new firmware.")
+            leave = ("q", "Quit", "Keep the keyboard plugged in if an update was interrupted.")
+        choice = ui.choose([back, leave] if state == "current" else [back, vial, leave])
+
+        if choice == "q":
+            if state in ("unknown", "unfinished"):
+                ui.say("Keep the keyboard plugged in and don't move its switch. Start this again to finish.")
+            else:
+                run_tool("--reset")
+                ui.say("Your keyboard has restarted with the firmware it had.")
+            return
+
+        test = choice == "1" and state == "stock"
+        what, data = ("Installing Vial", image) if choice == "2" else (
+            "Test run: writing Lofree's firmware back" if test else "Putting Lofree's firmware back", stock_code(stock))
+        result = install_write(ui, what, data, stock, not test, state in ("unknown", "unfinished"))
+        if result == "unfinished":
+            state = "unfinished"
+            ui.say("\n\033[1mThat didn't finish. DON'T unplug your keyboard or move its switch.\033[0m\n"
+                   "It can still be fixed from here. Choose below to try again.")
+        elif result == "refused":
+            ui.say("That couldn't be started, and nothing was changed. Check the cable and try again.")
+        elif test:
+            tested = True
+            ui.done("The test run worked. Your keyboard still has Lofree's firmware.")
+        elif choice == "1":
+            ui.done("Lofree's original firmware is back. Your keyboard has restarted.")
+            return
+        else:
+            ui.done("Vial is installed. Your keyboard has restarted.")
+            ui.say("\n\033[1mNow try it\033[0m\n"
+                   "  1. Type on the Flow 2 and check that every key works.\n"
+                   "  2. Do the two quick safety checks in docs/INSTALL.md.\n"
+                   "  3. Get Vial at https://get.vial.today to change your keys.\n\n"
+                   "Want Lofree's firmware back? Start this tool again and choose 1.")
+            return
 
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0],
                                  formatter_class=argparse.RawDescriptionHelpFormatter,
                                  epilog=__doc__.split("Commands:")[1])
-    sub = ap.add_subparsers(dest="cmd", required=True)
+    ap.set_defaults(fn=cmd_install)          # no command: the installer
+    sub = ap.add_subparsers(dest="cmd")
     p = sub.add_parser("install", help="step by step: back up, check, flash the released image (mac_100 only)")
-    p.add_argument("--allow-unknown-device", action="store_true",
-                   help="go on although the keyboard's firmware is not recognised "
-                        "(only after an interrupted or failed write to this same keyboard)")
     p.set_defaults(fn=cmd_install)
     p = sub.add_parser("backup", help="dump the keyboard twice, compare, identify")
     p.add_argument("--name", default="flow2_full", help="file name in firmware/stock/ (no .bin)")

@@ -21,7 +21,7 @@ brew install wb32-dfu-updater_cli
 ## Install
 
 1. If you changed your keys in VIA, save that layout to a file. It can't be carried over, but you will want it if you go back.
-2. Get this repository:
+2. Open Terminal and get the installer:
 
    ```bash
    git clone https://github.com/eric435/lofree-flow2-vial
@@ -31,60 +31,57 @@ brew install wb32-dfu-updater_cli
    cd lofree-flow2-vial
    ```
 
-3. Keep the computer from going to sleep, and start the installer:
+3. Start it, and follow what it says:
 
    ```bash
-   python3 flow2.py install
+   python3 flow2.py
    ```
 
-4. When it asks, put the slider on **wired**, plug in the cable and press **Fn + Left Shift + Esc**. It finds the keyboard by itself.
-5. It saves a backup of Lofree's firmware in `firmware/stock/`. **Copy that file somewhere that isn't this computer.**
-6. Type `flash` twice: once to write your own firmware back unchanged, which proves that writing works, and once for the Vial image.
+It finds your keyboard, backs up Lofree's firmware, and then asks what you want:
 
-**If a write fails or is interrupted:** leave the cable in, don't touch the slider, and don't restart the keyboard. Run the same command again, with `--allow-unknown-device` if it asks for that.
+| Type | What happens |
+|---|---|
+| **1** Do a test run first (recommended) | Writes Lofree's own firmware back. Your keyboard stays the same: this only checks that updating works |
+| **2** Install Vial | Replaces Lofree's firmware with Vial |
+| **q** Quit | Leaves your keyboard as it is |
 
-## Check
+**Copy the backup** (`firmware/stock/flow2_full.bin`) somewhere that isn't this computer.
 
-Do these straight away, in this order, with the cable in and the slider on wired. If one of the first three fails, [go back](#go-back-to-lofrees-firmware).
+**If something goes wrong during a write:** don't unplug the keyboard and don't move its switch. Choose 1 or 2 again. If the window closed, start the installer again from the same folder.
 
-1. Every key types.
-2. **Fn + Left Shift + Esc** enters update mode. The first command shows a `Found DFU` line, the second leaves update mode:
+## Two quick safety checks
 
-   ```bash
-   wb32-dfu-updater_cli --list
-   ```
+First, check that every key types. Then check that both ways into update mode work, because they are your way back. Keep the cable in and the switch on wired.
 
-   ```bash
-   wb32-dfu-updater_cli --reset
-   ```
+1. Press **Fn + Left Shift + Esc**. The keyboard stops typing. Start `python3 flow2.py`: it should say *Keyboard found*. Type **q** to restart the keyboard.
+2. Hold **Esc + Left Shift for 2 seconds**, and do the same.
 
-3. **Esc + Left Shift held for 2 seconds** enters it too. Check and leave the same way.
-4. [Vial](https://get.vial.today) finds the keyboard. Unlock with Esc + Enter.
-5. Bluetooth: unplug, slider on wireless, hold Fn + 1 for 3 seconds to pair.
+If a key or a check fails, go back to Lofree's firmware (below).
 
-More checks: [TESTING.md](TESTING.md#the-checks).
+Then try [Vial](https://get.vial.today) (unlock with Esc + Enter), and Bluetooth: unplug, switch to wireless, hold Fn + 1 for 3 seconds to pair. More checks: [TESTING.md](TESTING.md#the-checks).
 
 ## Go back to Lofree's firmware
 
-Cable in, slider on wired, Fn + Left Shift + Esc, then:
+Start the installer again from the same folder, connect the keyboard as it says, and type **1**:
 
 ```bash
-python3 flow2.py restore --stock firmware/stock/flow2_full.bin
+python3 flow2.py
 ```
 
-If the installer named another backup file, use that one. If the shortcut doesn't work: [FLASHING.md](FLASHING.md#when-something-goes-wrong).
+If Fn + Left Shift + Esc doesn't work: [FLASHING.md](FLASHING.md#when-something-goes-wrong).
 
 ## What the installer does
 
-It is the `cmd_install` function in [flow2.py](../flow2.py), a plain script you can read first. It uses the network once, for the download.
+It is the `install` function in [flow2.py](../flow2.py), a plain script you can read first. It uses the network once, for the download.
 
 | Step | What happens | It stops if |
 |---|---|---|
-| 1. Image | Downloads `flow2_mac_100_touch3_vial.bin` from [release v0.2.0](https://github.com/eric435/lofree-flow2-vial/releases/tag/v0.2.0) with `curl`, into `firmware/release/` | its SHA-256 isn't `caed9fa4d0c0defe274d0991e8d66e273b63ab39408b43d2e5d0750ff16bd78c` |
-| 2. Keyboard | Reads the whole flash twice and saves it in `firmware/stock/`. It never overwrites a file there | the two reads differ, it is another board, or its firmware isn't the version this project was made from |
-| 3. Trial write | Writes your own firmware back and reads it again | you don't type `flash`, or what it reads back differs |
-| 4. Vial | Writes the image, reads it back, and restarts the keyboard | the same: the keyboard is then **not** restarted, and stays in update mode |
+| Download | Gets `flow2_mac_100_touch3_vial.bin` from [release v0.2.0](https://github.com/eric435/lofree-flow2-vial/releases/tag/v0.2.0) with `curl`, into `firmware/release/` | its SHA-256 isn't `caed9fa4d0c0defe274d0991e8d66e273b63ab39408b43d2e5d0750ff16bd78c` |
+| Check and back up | Reads the whole flash twice and saves it in `firmware/stock/`. It never overwrites a file there | the two reads differ, it is another board, or its firmware isn't the version this project was made from |
+| Write (your choice) | Checks the board again, writes, and reads everything back. After a test run the keyboard stays in update mode; otherwise it restarts | what it reads back differs: the keyboard is then **not** restarted, and you can try again |
 
-A keyboard that already runs a Vial build of this project skips step 3, and is only written to if a backup of Lofree's firmware is in `firmware/stock/`. **That write resets the layout saved in Vial**, so save it to a file first.
+**Every run writes a log** with the hashes, the changed ranges and the tool's output: `firmware/logs/`. Look through it before you post it: it contains your computer's user name and your keyboard's chip ID.
+
+On a keyboard that already runs Vial, 1 goes back to Lofree's firmware and 2 changes to the released version. It needs your backup of Lofree's firmware in `firmware/stock/`. Changing versions can reset the layout saved in Vial, so save it to a file first.
 
 The image is this repository's source at tag `v0.2.0`, and building it yourself gives the same bytes ([BUILDING.md](BUILDING.md)). The source on `main` can be newer than the image: the installer offers only what has been tested on a keyboard.

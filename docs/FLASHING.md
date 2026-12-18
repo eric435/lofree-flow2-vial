@@ -2,7 +2,7 @@
 
 How to back up, write and restore the Flow 2's firmware, check the result, and recover when something goes wrong.
 
-**Mac 100-key board, and you only want the tested image?** `python3 flow2.py install` does the steps below in one go: [INSTALL.md](INSTALL.md).
+**Mac 100-key board, and you only want the tested image?** `python3 flow2.py` does the steps below in one go: [INSTALL.md](INSTALL.md).
 
 ## Words
 
