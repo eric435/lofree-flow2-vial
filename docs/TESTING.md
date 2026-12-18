@@ -80,6 +80,8 @@ A backup you send is used only for that comparison. It isn't published or passed
 
 **Unless yours is the first row, stop here until a maintainer says go in your issue**, even if `flow2.py` recognises your board.
 
+**The exception, at your own risk:** experimental `.hex` files for the three Windows-layout boards are [published for QMK Toolbox](https://github.com/eric435/lofree-flow2-vial/releases/tag/v0.2.0-toolbox). You don't need a go-ahead for those, but nobody has run them on a keyboard. Follow the steps on that page in order: Lofree's own file for your exact model goes on first, and every key must work before you flash ours.
+
 ## Stage 2: flash
 
 **First row above (`mac_100` with known stock)?** [INSTALL.md](INSTALL.md) does this stage with one command. Then do the checks below.
@@ -191,4 +193,4 @@ This is for every board except a `mac_100` with known stock firmware, whose test
 5. **Name the image and the hash in the go-ahead**, and be reachable while they flash.
 6. **Afterwards**, update the README's status table and [VARIANTS.md](VARIANTS.md) with what was confirmed. Add the hash to `KNOWN_IMAGES` in `flow2.py` only then. Update the status table in the fork's readme too ([BUILDING.md](BUILDING.md#the-copy-in-the-vial-qmk-fork)).
 
-`tools/emulate_vial.py` runs only on `mac_100`, so the Windows-layout images haven't been through it.
+`tools/emulate_vial.py` passes on all four variants (2026-12-18). That covers the keys and the routes into DFU mode, not the radio, the touch bar or sleep.

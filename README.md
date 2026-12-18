@@ -50,6 +50,8 @@ python3 flow2.py
 
 It downloads the tested image and checks its hash, checks that the keyboard is the right one, backs up Lofree's firmware to `firmware/stock/`, and then lets you choose: a test run, Vial, or quit. The same command goes back to Lofree's firmware. **Read [docs/INSTALL.md](docs/INSTALL.md) first:** it has the steps, the checks to do afterwards and the way back.
 
+**QMK Toolbox instead?** [`.hex` files](https://github.com/eric435/lofree-flow2-vial/releases/tag/v0.2.0-toolbox) for all four boards. The Mac 100-key one is the tested image and has been flashed this way; the three Windows-layout ones are **experimental and have never run on a keyboard**. Toolbox makes no backup and doesn't check the model, so read that page first.
+
 ## Quick start: build it yourself
 
 macOS commands. **Only macOS has been used.** Linux should work with the same tools, but needs more than a package manager gives you; Windows has not been tried (the scripts are POSIX `sh`). See [docs/BUILDING.md](docs/BUILDING.md#linux-and-windows).
@@ -167,6 +169,7 @@ The keys below are the Mac 100-key board's. The Windows-layout boards follow the
 | `tools/radio_status.html` | Status page over USB (WebHID) |
 | `tools/compare_images.py` | Static comparison of two builds, function by function |
 | `tools/compare_fork.py` | Check that the vial-qmk fork's copy of the keyboard source matches this one |
+| `tools/make_hex.py` | Make `.hex` files for QMK Toolbox from the builds |
 | `tools/emulate_vial.py` | 15-second boot, key and DFU-route check in an emulator |
 | `firmware/` | Your dumps and builds; git ignores it |
 | `personal/` | Your own files (cheat sheets, saved layouts); git ignores it |

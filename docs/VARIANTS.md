@@ -31,7 +31,7 @@ On all four variants, against the same variant's `v0.1.0` build: two DIFFERS on 
 - `process_record_kb`: a key press sets or clears the request (a flag and a time), and the function returns `false` for the new keycode. `QK_BOOT` passes as before.
 - `housekeeping_task_kb`: the idle condition is also true when the request is due. That check is one pass over the rows and never waits. The compiler also moved some code around it.
 
-`tools/emulate_vial.py` passes on `mac_100`.
+`tools/emulate_vial.py` passes on all four variants, against each board's own stock: every compared key on the Mac and Windows layers, and every route into DFU mode.
 
 ### The v0.1.0 builds, compared with the builds before
 
@@ -56,7 +56,7 @@ The figures in this section are those of the first builds from the split source 
 
 In all four `deep_sleep` has one caller (`housekeeping_task_kb`), and the only `wfi` besides ChibiOS's idle thread is in `sleep_stop`.
 
-`tools/emulate_vial.py` passes on `mac_100`. It can't run the others: it reads the expected pins and keys from the Mac board's stock at fixed addresses.
+`tools/emulate_vial.py` ran on `mac_100` only at that time, and passed.
 
 ## What differs between the variants
 
@@ -96,7 +96,7 @@ This is why the same hardware is assumed. It is a comparison of firmware, not a 
 
 ## Being the first on a variant
 
-Nobody has run a `win_*` image. To test one for this project, follow [TESTING.md](TESTING.md). What you risk: if the matrix on your board is not what Lofree's image says, the keyboard can end up running a firmware with **no way back into DFU mode** ([FLASHING.md](FLASHING.md#what-the-board-check-covers)), and then only a debug probe helps. A wrong cable line (C15) takes away most of the ways back, but not the two shortcuts. The board check, and the fact that the pins come from Lofree's own firmware for that board, make this unlikely; nobody has shown it can't happen. If you go on, follow [FLASHING.md](FLASHING.md) to the letter, and check in this order after the flash, cable in and slider on wired:
+Nobody has run a `win_*` image. To test one for this project, follow [TESTING.md](TESTING.md). They are also published as [experimental `.hex` files for QMK Toolbox](https://github.com/eric435/lofree-flow2-vial/releases/tag/v0.2.0-toolbox). What you risk: if the matrix on your board is not what Lofree's image says, the keyboard can end up running a firmware with **no way back into DFU mode** ([FLASHING.md](FLASHING.md#what-the-board-check-covers)), and then only a debug probe helps. A wrong cable line (C15) takes away most of the ways back, but not the two shortcuts. The board check, and the fact that the pins come from Lofree's own firmware for that board, make this unlikely; nobody has shown it can't happen. If you go on, follow [FLASHING.md](FLASHING.md) to the letter, and check in this order after the flash, cable in and slider on wired:
 
 1. Every key types, on the Mac layer and after Fn + N on the Windows layer.
 2. Fn + Left Shift + Esc enters DFU mode. Then Esc + Left Shift held 2 s does too.

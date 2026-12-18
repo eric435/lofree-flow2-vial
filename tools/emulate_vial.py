@@ -2,9 +2,10 @@
 
   .venv/bin/python tools/emulate_vial.py [IMAGE] [ELF] [STOCK_DUMP]
 
-Defaults: the TOUCH_MODE=3 build in firmware/builds/ and your stock dump
-firmware/stock/flow2_full.bin (made by `flow2.py backup`; the pins and keymap the
-keys are checked against are read from it). Takes about 15 s.
+Defaults: the TOUCH_MODE=3 mac_100 build in firmware/builds/ and your stock dump
+firmware/stock/flow2_full.bin (made by `flow2.py backup`). Any variant works: give its
+image, .elf and stock, which can be Lofree's .hex. The pins and the keymap the keys are
+checked against are read from the stock file, not from our build. Takes about 15 s.
 
 Checks: it boots to the main loop; every key on stock's matrix position sends the
 keycode in stock's own keymap; settings stay off the SPI flash block stock uses;
@@ -16,7 +17,7 @@ Not covered: real USB, the SPI flash chip itself (its driver calls are replaced
 by a RAM copy), electrical timing, and interrupt timing (time is moved by hand,
 and the radio UART's interrupt handler is called between loops).
 """
-import struct, subprocess, sys
+import re, struct, subprocess, sys
 from unicorn import *
 from unicorn.arm_const import *
 
@@ -26,22 +27,28 @@ STOCK = sys.argv[3] if len(sys.argv) > 3 else 'firmware/stock/flow2_full.bin'
 import hashlib, os
 for f, what in ((IMG, 'image'), (ELF, '.elf'), (STOCK, 'stock dump (third argument; made by `flow2.py backup`)')):
     if not os.path.isfile(f): sys.exit(f"STOP: no {what} at {f}")
+from pathlib import Path
+sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parent.parent)]
+import flow2, gen_variant
 fw = open(IMG, 'rb').read()
-stock = open(STOCK, 'rb').read()[:65536]  # stock's code; hash 3075b0fa... (flow2.py identify)
-# The table addresses below are those of one stock firmware, and its 24 matrix pins
-# must be the image's: on any other board every key check would fail for no good reason.
-if hashlib.sha256(stock).hexdigest() != '3075b0fa60066ea0000c27b828c2796d2cba8600e3efd90039ab4c50c81e39e9':
-    sys.exit(f"STOP: {STOCK} is not the Mac 100-key stock 3075b0fa... this script knows the addresses of.")
-if stock[0xE6AC:0xE6AC + 24 * 4] not in fw:
-    sys.exit(f"STOP: {IMG} is not a mac_100 build (its matrix pins are not the Mac 100-key board's).\n"
-             "This emulator runs mac_100 images only (docs/VARIANTS.md).")
+stock = gen_variant.load(STOCK)[:65536]
+# Both files must be the same known board: otherwise every key check would fail for no good reason.
+VARIANT = flow2.board(fw)
+if not (flow2.identify(stock) or '').startswith('STOCK'):
+    sys.exit(f"STOP: {STOCK} is not a stock firmware this project knows (flow2.py identify).")
+if not VARIANT or flow2.board(stock) != VARIANT:
+    sys.exit(f"STOP: {IMG} is for {VARIANT}, but {STOCK} is from {flow2.board(stock)}.")
+T = gen_variant.tables(stock)
 sym = {}
 for l in subprocess.check_output(['arm-none-eabi-nm', ELF], text=True).splitlines():
     p = l.split()
     if len(p) == 3: sym[p[2]] = int(p[0], 16) & ~(1 if p[1] in 'tTW' else 0)
-pins = lambda off, n: [((v - 0x40000000) >> 10, v & 15) for v in struct.unpack_from(f'<{n}I', stock, off)]
-COLS, ROWS = pins(0xE6AC, 18), pins(0xE6F4, 6)              # from stock, not from our build
-KM = lambda l, r, c: struct.unpack_from('<H', stock, 0xE130 + l * 216 + (r * 18 + c) * 2)[0]
+pin = lambda p: ('ABCD'.index(p[0]), int(p[1:]))
+COLS, ROWS = [pin(p) for p in T['cols']], [pin(p) for p in T['rows']]   # from stock, not from our build
+KM = lambda l, r, c: T['keymap'][l][r][c]
+def key(code, layer=0):
+    """The matrix position of a stock keycode."""
+    return next((r, c) for r in range(len(ROWS)) for c in range(len(COLS)) if KM(layer, r, c) == code)
 ROM = 0x1FFFE000
 UART3, TRAMP = 0x40008400, 0x08038000
 SLIDER = dict(wired=(1, 0), wireless=(1, 1), off=(0, 1), between=(0, 0))                # PB9, PC14
@@ -189,33 +196,43 @@ def main():
         b.u.mem_write(0x08030100, bytes(cmd) + bytes(32 - len(cmd))); b.u.mem_write(0x20006E00, bytes(cmd) + bytes(32 - len(cmd)))
         b.u.reg_write(UC_ARM_REG_R0, 0x20006E00); b.u.reg_write(UC_ARM_REG_R1, 32); b.u.reg_write(UC_ARM_REG_LR, 0x08030001)
         b.u.emu_start(sym['raw_hid_receive'] | 1, 0x08030000, count=2_000_000); return b.raw[-1]
-    r = hid(0xFE, 0x00); uid = bytes.fromhex('96936C1C94BF7042')
+    r = hid(0xFE, 0x00); cfg = Path(__file__).resolve().parent.parent / f'vial/keyboards/lofree/flow2/{VARIANT}/keymaps/vial/config.h'
+    uid = bytes(int(x, 16) for x in re.search(r'VIAL_KEYBOARD_UID \{([^}]*)\}', cfg.read_text()).group(1).split(','))
     check('Vial: answers "who are you" with this keyboard\'s ID', r[4:12] == uid, r[:12].hex(' '))
-    r = hid(0x04, 0, 2, 1); check('VIA: reads a key (layer 0, Q)', r[4:6] == b'\x00\x14', r[:6].hex(' '))
+    r = hid(0x04, 0, *key(0x14)); check('VIA: reads a key (layer 0, Q)', r[4:6] == b'\x00\x14', r[:6].hex(' '))
     r = hid(0x11); check('VIA: 6 layers', r[1] == 6, r[:2].hex(' '))
     b = Board(); b.boot()
 
     print('\nKeys (expected codes read from the stock firmware)')
-    good = skipped = 0; bad = []
-    for r in range(6):
-        for c in range(18):
-            want = KM(0, r, c)
-            if not want: continue
-            down, up = b.tap((r, c))
-            if want < 0xA5 or 0xE0 <= want < 0xE8:
-                exp = bytes([1 << want - 0xE0] + [0] * 7) if want >= 0xE0 else bytes([0, 0, want] + [0] * 5)
-                ok = down[-1:] == [exp] and len(down) == 1 and up == [bytes(8)]
-            elif want < 0xC0: ok = len(down) == 1 and down[0][0] == 'other'       # media, brightness
-            else: skipped += 1; continue                                          # Fn, custom, backlight
-            good += ok; bad += [] if ok else [(r, c, hex(want), down, up)]
-    check(f'{good} keys send the right code once and release', not bad, str(bad[:3]) if bad else '')
-    print(f'        {skipped} keys not compared: Fn, Mission Control, Launchpad, backlight -/+')
-    down, _ = b.tap((1, 8), (2, 8)); check('i and 8 pressed in one scan: no doubled key', all(x.count(0x0C) <= 1 for x in down) and len(down) == 2, str([x.hex() for x in down]))
-    down, _ = b.tap((2, 8), (2, 9)); codes = [set(x[2:]) - {0} for x in down]
+    def keys(layer, name):
+        good = skipped = 0; bad = []
+        for r in range(len(ROWS)):
+            for c in range(len(COLS)):
+                want = KM(layer, r, c)
+                if not want: continue
+                down, up = b.tap((r, c))
+                if want < 0xA5 or 0xE0 <= want < 0xE8:
+                    exp = bytes([1 << want - 0xE0] + [0] * 7) if want >= 0xE0 else bytes([0, 0, want] + [0] * 5)
+                    ok = down[-1:] == [exp] and len(down) == 1 and up == [bytes(8)]
+                elif want < 0xC0: ok = len(down) == 1 and down[0][0] == 'other'       # media, brightness
+                else: skipped += 1; continue                                          # Fn, custom, backlight
+                good += ok; bad += [] if ok else [(r, c, hex(want), down, up)]
+        check(f'{name}: {good} keys send the right code once and release', good and not bad, str(bad[:3]) if bad else '')
+        print(f'        {skipped} keys not compared: Fn, backlight and stock\'s own keycodes')
+    keys(0, 'base layer')
+    if VARIANT.startswith('win_'):
+        fn, n = key(0x5221), key(0x5202, 1)                                           # Fn, and N on its layer
+        b.keys = {fn}; b.run(20); b.keys |= {n}; b.run(20); b.keys = set(); b.run(40)
+        keys(2, 'Windows layer, after Fn + N')
+        fn, m = key(0x5223, 2), key(0x5200, 3)
+        b.keys = {fn}; b.run(20); b.keys |= {m}; b.run(20); b.keys = set(); b.run(40)
+        keys(0, 'Mac layer again, after Fn + M')
+    down, _ = b.tap(key(0x25), key(0x0C)); check('i and 8 pressed in one scan: no doubled key', all(x.count(0x0C) <= 1 for x in down) and len(down) == 2, str([x.hex() for x in down]))
+    down, _ = b.tap(key(0x0C), key(0x12)); codes = [set(x[2:]) - {0} for x in down]
     check('i + o in one scan (doubled on stock): i, then i + o', codes == [{0x0C}, {0x0C, 0x12}], str(codes))
 
     print('\nWays back to DFU')
-    ESC, SHIFT, FN = (0, 0), (4, 0), (5, 0)
+    ESC, SHIFT, FN = key(0x29), key(0xE1), key(0x5221)
     b = Board(); b.boot(); b.keys = {FN}; b.run(20); b.keys |= {SHIFT}; b.run(20); b.keys |= {ESC}; b.run(40)
     if not b.reset: b.keys = set(); b.run(700)
     check('Fn + Left Shift + Esc -> ROM bootloader', b.after_reset())
