@@ -2,7 +2,7 @@
 
 On battery in wireless mode the keyboard puts its MCU into STOP mode, and **every wake restarts the chip**. Source: [`sleep.c`](../vial/keyboards/lofree/flow2/sleep.c), the sleep decision in `sleep_task()` in [`flow2.c`](../vial/keyboards/lofree/flow2/flow2.c), and the black box in [`blackbox.c`](../vial/keyboards/lofree/flow2/blackbox.c).
 
-**Status (2026-12-15; idle sleep and key wake again on 2026-12-16 with the v0.1.0 `mac_100` build):** idle sleep and key wake, and low-battery sleep with cable wake, are confirmed on the keyboard. Pairing-timeout sleep and the "Sleep now" key are built, not confirmed. How much current sleep saves, and the battery life, are **not measured**.
+**Status (2026-12-15; idle sleep and key wake again on 2026-12-16 with the v0.1.0 `mac_100` build):** idle sleep and key wake, and low-battery sleep with cable wake, are confirmed on the keyboard. The "Sleep now" key is confirmed too (2026-12-18, v0.2.0). Pairing-timeout sleep is built, not confirmed. How much current sleep saves, and the battery life, are **not measured**.
 
 ## Design in short
 
@@ -28,7 +28,7 @@ Never with a key held (`raw_matrix` not empty), except for low battery: as on st
 
 ### The Sleep now key
 
-`SLEEP_NOW`, "Sleep now" in Vial's User tab. It is on no key until you assign it; an Fn combination avoids pressing it by accident. Stock has no such key. **Built, not yet confirmed on the keyboard.**
+`SLEEP_NOW`, "Sleep now" in Vial's User tab. It is on no key until you assign it; an Fn combination avoids pressing it by accident. Stock has no such key. **Confirmed on the keyboard** (2026-12-18, v0.2.0).
 
 It is the idle sleep without the wait, not a fourth reason: it makes `housekeeping_task_kb()` say "idle" early, and every gate below still applies. The black box and the status page show it as *idle*.
 
@@ -109,7 +109,7 @@ Other raw HID commands of this build: `02 F2` (slider, radio status, uptime, res
 5. Cable in (don't slide to off), slide to wired, open the status page. **Expected:** *Last run*: woke from sleep, last woken by a key row; *times slept* = the number of wakes; spurious 0 or few.
 6. Optional, only if 5 looked right: unplug, wireless, let it sleep, wake it with **Esc**. Expected: no DFU, no freeze, the keys type, the Vial keymap is unchanged.
 
-### Sleep now key (built, not yet confirmed)
+### Sleep now key
 
 1. Cable in, slider on wired: in Vial, put *Sleep now* (User tab) on an Fn combination, and on a plain key you don't need.
 2. Unplug, slider on wireless, type a few words. Press the Fn combination and let go. **Expected:** the lights go out, and it stays dark.
